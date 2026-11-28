@@ -79,6 +79,10 @@ def construire_ecran(cfg, tmp):
     rect = cfg["apercu"]
     images = []
 
+    n = int(cfg.get("duree_ouverture", 0) * FPS)
+    for i in range(n):                                   # 0. on ouvre l'app (logo, accueil, appareil photo)
+        images.append(image_a(cfg["t_ouverture"] + i * cfg.get("vitesse_ouverture", 1.0) / FPS))
+
     n = int(cfg["duree_cadrage"] * FPS)
     for i in range(n):                                   # 1. on cadre le plat
         images.append(image_dans_apercu(base_cam, photo, rect, zoom=1 + 0.07 * i / n))
@@ -197,7 +201,7 @@ def texte_sur(img, texte, taille=64, bas=False):
 def rapprocher(frames, quads, debut, cfg):
     """Quand le résultat s'affiche, la caméra se rapproche du téléphone et le plan ralentit,
     le temps de lire les calories."""
-    i_res = debut + int((cfg["duree_cadrage"] + cfg["duree_envoi"]) * FPS)
+    i_res = debut + int((cfg.get("duree_ouverture", 0) + cfg["duree_cadrage"] + cfg["duree_envoi"]) * FPS)
     zmax, monte, lent = cfg.get("zoom_final", 2.1), cfg.get("duree_zoom", 1.3), cfg.get("ralenti", 0.55)
     h, w = frames[0].shape[:2]
 
