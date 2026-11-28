@@ -38,5 +38,11 @@
   "ralenti": 0.55,
   "t_ouverture": 0.2,
   "duree_ouverture": 1.4,
-  "vitesse_ouverture": 1.6
+  "vitesse_ouverture": 1.6,
+  "tremblement": {
+    "amplitude": 38,
+    "rotation": 0.15,
+    "secousses": 4,
+    "graine": 7
+  }
 }

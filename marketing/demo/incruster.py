@@ -236,6 +236,57 @@ def rapprocher(frames, quads, debut, cfg):
     return sortie
 
 
+def tremblement(n, cfg):
+    """Mouvement de caméra tenue à la main : une lente dérive, plus quelques petites secousses.
+    Mesuré sur la publicité de référence : environ 20 px de balayage sur une image de 1080 de large."""
+    t = cfg.get("tremblement")
+    if not t:
+        return None
+    rng = np.random.default_rng(t.get("graine", 7))
+
+    def bruit(lissage):
+        x = rng.standard_normal(n + 200)
+        noyau = np.ones(lissage) / lissage
+        for _ in range(3):                      # trois passages : une courbe bien douce
+            x = np.convolve(x, noyau, mode="same")
+        x = x[100:100 + n]
+        return x / (np.abs(x).max() or 1)
+
+    lent = int(cfg_fps() * 0.8)
+    dx, dy = bruit(lent), bruit(lent)
+    rot = bruit(lent)
+    # les secousses : de brèves impulsions, comme un doigt qui bouge
+    sec = np.zeros(n)
+    for _ in range(t.get("secousses", 3)):
+        i = rng.integers(0, max(1, n - 1))
+        sec[i] = rng.standard_normal()
+    k = int(cfg_fps() * 0.25)
+    sec = np.convolve(sec, np.hanning(k) if k > 2 else np.ones(1), mode="same")
+    sec = sec / (np.abs(sec).max() or 1)
+    a = t.get("amplitude", 22)
+    return (dx * a * 0.72 + sec * a * 0.28, dy * a * 0.45, rot * t.get("rotation", 0.15))
+
+
+def cfg_fps():
+    return FPS
+
+
+def appliquer_tremblement(frames, cfg):
+    sec = tremblement(len(frames), cfg)
+    if sec is None:
+        return frames
+    dx, dy, rot = sec
+    marge = 1 + 2.5 * cfg["tremblement"].get("amplitude", 22) / LARGEUR   # on rogne un peu pour ne pas voir les bords
+    h, w = frames[0].shape[:2]
+    sortie = []
+    for i, f in enumerate(frames):
+        M = cv2.getRotationMatrix2D((w / 2, h / 2), float(rot[i]), marge)
+        M[0, 2] += float(dx[i])
+        M[1, 2] += float(dy[i])
+        sortie.append(cv2.warpAffine(f, M, (w, h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE))
+    return sortie
+
+
 def queue(cfg):
     """Le plan final : l'écran de résultat en grand, avec un lent rapprochement."""
     cap = cv2.VideoCapture(cfg["enregistrement"])
@@ -279,6 +330,8 @@ def main(cfg_path):
     quads = [None if q is None else q * ech for q in quads]
     print("Rapprochement sur le téléphone…")
     frames = rapprocher(frames, quads, debut, cfg)
+    print("Tremblement de caméra…")
+    frames = appliquer_tremblement(frames, cfg)
     print("Textes…")
     for i, f in enumerate(frames):
         t = i / FPS
