@@ -292,4 +292,35 @@ do $$ begin
 end $$;
 reset role;
 
+-- ——— Comptes illimités ———
+do $$
+declare u uuid := gen_random_uuid(); r jsonb; i integer;
+begin
+  insert into auth.users (id, email) values (u, 'illimite@test.local');
+  if public.limite_de(u, 1, 10) <> 1 then raise exception 'sans forfait : limite 1 attendue'; end if;
+  if public.rendre_illimite('illimite@test.local') not like 'Compte illimité%' then raise exception 'rendre_illimite'; end if;
+  if public.limite_de(u, 1, 10) < 1000 then raise exception 'illimité : grande limite attendue, %', public.limite_de(u, 1, 10); end if;
+  if (public.etat_compte(u, 1, 10)->>'limite')::int < 1000 then raise exception 'etat_compte ignore le drapeau'; end if;
+  -- 30 scans d'affilée, bien au-delà des 10 du forfait payant
+  for i in 1..30 loop
+    r := public.reserver_scan(u, 'illimite-' || lpad(i::text, 4, '0'), 1, 10, 100000, 100000);
+    if r->>'statut' <> 'nouveau' then raise exception 'scan % refusé : %', i, r; end if;
+    perform public.terminer_scan((r->>'scan_id')::uuid, '{}', 'test', 1, '{}');
+  end loop;
+  -- le plafond global reste actif
+  r := public.reserver_scan(u, 'illimite-budget', 1, 10, 5, 100000);
+  if r->>'statut' <> 'budget' then raise exception 'le plafond global doit rester actif : %', r; end if;
+  if public.retirer_illimite('illimite@test.local') not like 'Limite rétablie%' then raise exception 'retirer_illimite'; end if;
+  if public.limite_de(u, 1, 10) <> 10 then raise exception 'après retrait : limite du forfait attendue'; end if;
+  if public.rendre_illimite('inconnu@test.local') not like 'Aucun compte%' then raise exception 'e-mail inconnu'; end if;
+  delete from auth.users where id = u;
+end $$;
+
+set role service_role;
+do $$ begin
+  begin perform public.rendre_illimite('x@y.z'); raise exception 'service_role a pu rendre un compte illimité'; exception when insufficient_privilege then null; end;
+  perform public.limite_de(gen_random_uuid(), 1, 10);
+end $$;
+reset role;
+
 select 'TOUS LES TESTS DE LA BASE PASSENT' as resultat;
