@@ -9,7 +9,8 @@ Les fichiers sont dans le dossier `supabase/installation/`, à utiliser **dans l
 |---|---|---|
 | `1-base-de-donnees.sql` | SQL Editor | tables et règles (1 scan gratuit/jour, 10 avec le forfait…) |
 | `2-sauvegarde-des-donnees.sql` | SQL Editor | sauvegarde en ligne du profil et des repas (compte avec e-mail) |
-| `3-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse |
+| `3-comptes-illimites.sql` | SQL Editor | comptes sans limite de scans (le tien, une démonstration) |
+| `4-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse |
 
 Si tu as déjà fait les étapes 1 à 3 d'une version précédente, ne refais que ce qui est nouveau (voir « Mise à jour »).
 
@@ -28,7 +29,7 @@ Chaque téléphone reçoit un identifiant secret anonyme : c'est lui qui permet 
 ## Étape 3 : le serveur (fonction `api`)
 
 1. **Edge Functions** → la fonction `api` (ou **Deploy a new function → Via Editor** si elle n'existe pas ; nom exact : `api`).
-2. Efface tout le code, colle le contenu de `3-fonction-api.ts`, clique **Deploy**.
+2. Efface tout le code, colle le contenu de `4-fonction-api.ts`, clique **Deploy**.
 3. « Verify JWT » : laisse-le désactivé si Supabase te le permet (le contrôle de ton projet te dira si ça bloque).
 
 ## Étape 4 : ta clé RodiumAI
@@ -77,7 +78,7 @@ Ne m'envoie jamais la clé « secret » ni `service_role`. Je lance alors `npm r
 
 ## Mise à jour (tu as déjà installé une version précédente)
 
-Colle seulement les fichiers nouveaux dans l'ordre : `2-sauvegarde-des-donnees.sql` (SQL Editor → Run), puis `3-fonction-api.ts` (remplace le code de `api` → Deploy), puis l'étape 5.
+Colle seulement les fichiers nouveaux dans l'ordre des numéros, puis remplace le code de la fonction `api` par `4-fonction-api.ts` et clique Deploy.
 
 ## Si ça ne marche pas
 
@@ -93,3 +94,21 @@ select * from creer_codes('annuel', 365, 1);   -- 1 code valable 365 jours
 ```
 
 Envoie le code au client par WhatsApp après son paiement Mobile Money. Il le saisit dans l'app (écran Premium).
+
+## Se donner un compte sans limite (pour tester)
+
+Il faut d'abord avoir sauvegardé son compte dans l'app avec son e-mail.
+
+```sql
+select rendre_illimite('ton@email.com');
+```
+
+Le compte reçoit un forfait de dix ans et ne compte plus ses scans. Le plafond global du
+projet (300 scans par jour, réglable avec le secret `BUDGET_JOUR`) reste actif : c'est lui qui
+protège ton crédit RodiumAI.
+
+Pour remettre ce compte dans le rang :
+
+```sql
+select retirer_illimite('ton@email.com');
+```
