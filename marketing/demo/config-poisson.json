@@ -1,0 +1,49 @@
+{
+  "flow": "flow-poisson.mp4",
+  "enregistrement": "ecran-poisson.mp4",
+  "photo": "plat-poisson.jpg",
+  "sortie": "demo-poisson.mp4",
+  "apercu": [
+    65,
+    320,
+    1014,
+    1265
+  ],
+  "t_camera": 11.4,
+  "t_resultat": 16.5,
+  "duree_cadrage": 1.0,
+  "duree_envoi": 0.9,
+  "duree_resultat": 2.0,
+  "t_final": 19.0,
+  "duree_finale": 3.0,
+  "textes": [
+    {
+      "de": 0.0,
+      "a": 2.4,
+      "texte": "Tu ne sais pas ce qu'il y a dans ton assiette ?"
+    },
+    {
+      "de": 2.4,
+      "a": 5.2,
+      "texte": "Prends juste la photo"
+    },
+    {
+      "de": 5.2,
+      "a": 7.6,
+      "texte": "Calbasse te dit tout",
+      "bas": true
+    }
+  ],
+  "zoom_final": 1.7,
+  "duree_zoom": 1.3,
+  "ralenti": 0.7,
+  "t_ouverture": 0.9,
+  "duree_ouverture": 1.1,
+  "vitesse_ouverture": 1.2,
+  "tremblement": {
+    "amplitude": 38,
+    "rotation": 0.15,
+    "secousses": 4,
+    "graine": 31
+  }
+}
