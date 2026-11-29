@@ -55,8 +55,9 @@ volume et même distance au visage du début à la fin.
 
 GESTE — au moment où elle parle du bouton, elle montre le bas de l'écran avec la main, une seule fois, sans exagérer.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -98,8 +99,9 @@ la fin.
 JEU — Il doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -137,8 +139,9 @@ la fin.
 JEU — Elle doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -175,8 +178,9 @@ la fin.
 JEU — Il doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -213,8 +217,9 @@ la fin.
 JEU — Elle doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -251,8 +256,9 @@ la fin.
 JEU — Il doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -289,8 +295,9 @@ la fin.
 JEU — Elle doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -327,8 +334,9 @@ la fin.
 JEU — Il doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -366,8 +374,9 @@ la fin.
 JEU — Elle doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -404,8 +413,9 @@ la fin.
 JEU — Il doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
@@ -442,8 +452,9 @@ la fin.
 JEU — Elle doit faire des mouvements des mains pour illustrer ses propos. Même énergie, même
 volume et même distance au visage du début à la fin.
 
-INTERDIT — musique, bruit de fond, deuxième voix, sous-titres ou texte incrusté à l'image,
-changement de plan, de décor ou de vêtement.
+INTERDIT — musique, bruit de fond, deuxième voix, changement de plan, de décor ou de
+vêtement. AUCUN SOUS-TITRE, AUCUNE LÉGENDE, AUCUN MOT ÉCRIT NULLE PART À L'IMAGE : ni en
+bas, ni en haut, ni sur les côtés. L'image ne contient aucun texte.
 ```
 
 ---
