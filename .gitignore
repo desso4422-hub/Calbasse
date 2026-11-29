@@ -59,3 +59,5 @@ apk/
 marketing/demo/*.mp4
 marketing/demo/*.jpg
 marketing/demo/*.png
+marketing/demo/ecran-*.mp4
+marketing/demo/flow-*.mp4
