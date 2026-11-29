@@ -10,11 +10,11 @@
     1265
   ],
   "t_camera": 11.5,
-  "t_resultat": 17.1,
+  "t_resultat": 37.1,
   "duree_cadrage": 0.8,
   "duree_envoi": 0.7,
   "duree_resultat": 2.9,
-  "t_final": 20.0,
+  "t_final": 40.3,
   "duree_finale": 3.0,
   "textes": [
     {
@@ -46,7 +46,7 @@
     "secousses": 4,
     "graine": 67
   },
-  "vitesse_resultat": 1.6,
-  "duree_arret": 0.4,
-  "t_defilement": 21.2
+  "vitesse_resultat": 0.5,
+  "duree_arret": 0.5,
+  "t_defilement": 38.85
 }
