@@ -10,26 +10,26 @@
     1265
   ],
   "t_camera": 20.0,
-  "t_resultat": 25.7,
-  "duree_cadrage": 0.8,
-  "duree_envoi": 0.7,
-  "duree_resultat": 5.0,
+  "t_resultat": 25.4,
+  "duree_cadrage": 0.6,
+  "duree_envoi": 0.6,
+  "duree_resultat": 2.0,
   "t_final": 28.5,
   "duree_finale": 3.0,
   "textes": [
     {
-      "de": 0.0,
+      "de": 0,
       "a": 4.0,
       "texte": "Tu ne sais pas ce qu'il y a dans ton assiette ?"
     },
     {
       "de": 4.0,
-      "a": 6.3,
+      "a": 5.9,
       "texte": "Prends juste la photo"
     },
     {
-      "de": 6.3,
-      "a": 99,
+      "de": 5.9,
+      "a": 7.6,
       "texte": "Calbasse te dit tout",
       "bas": true
     }
@@ -38,12 +38,15 @@
   "duree_zoom": 1.3,
   "ralenti": 0.55,
   "t_ouverture": 0.1,
-  "duree_ouverture": 0.9,
-  "vitesse_ouverture": 1.9,
+  "duree_ouverture": 0.7,
+  "vitesse_ouverture": 2.6,
   "tremblement": {
     "amplitude": 38,
     "rotation": 0.15,
     "secousses": 4,
     "graine": 11
-  }
+  },
+  "duree_arret": 0.4,
+  "t_defilement": 26.95,
+  "vitesse_resultat": 1.04
 }

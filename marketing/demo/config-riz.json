@@ -10,15 +10,15 @@
     1265
   ],
   "t_camera": 12.8,
-  "t_resultat": 17.8,
+  "t_resultat": 17.5,
   "duree_cadrage": 0.8,
   "duree_envoi": 0.7,
-  "duree_resultat": 5.0,
+  "duree_resultat": 2.75,
   "t_final": 21.0,
   "duree_finale": 3.0,
   "textes": [
     {
-      "de": 0.0,
+      "de": 0,
       "a": 2.9,
       "texte": "Tu ne sais pas ce qu'il y a dans ton assiette ?"
     },
@@ -29,7 +29,7 @@
     },
     {
       "de": 5.2,
-      "a": 7.7,
+      "a": 7.6,
       "texte": "Calbasse te dit tout",
       "bas": true
     }
@@ -45,5 +45,8 @@
     "rotation": 0.15,
     "secousses": 4,
     "graine": 23
-  }
+  },
+  "duree_arret": 0.4,
+  "t_defilement": 18.75,
+  "vitesse_resultat": 1.05
 }

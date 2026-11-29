@@ -10,15 +10,15 @@
     1265
   ],
   "t_camera": 11.4,
-  "t_resultat": 16.5,
+  "t_resultat": 16.0,
   "duree_cadrage": 1.0,
   "duree_envoi": 0.9,
-  "duree_resultat": 2.0,
+  "duree_resultat": 2.7,
   "t_final": 19.0,
   "duree_finale": 3.0,
   "textes": [
     {
-      "de": 0.0,
+      "de": 0,
       "a": 2.4,
       "texte": "Tu ne sais pas ce qu'il y a dans ton assiette ?"
     },
@@ -45,5 +45,8 @@
     "rotation": 0.15,
     "secousses": 4,
     "graine": 31
-  }
+  },
+  "duree_arret": 0.4,
+  "t_defilement": 16.25,
+  "vitesse_resultat": 0.76
 }
