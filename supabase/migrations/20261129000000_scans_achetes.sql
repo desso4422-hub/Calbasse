@@ -68,24 +68,20 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare v_email text; v_deja timestamptz;
+declare v_email text;
 begin
   select email into v_email from auth.users where id = p_user;
   if v_email is null or btrim(v_email) = '' then
     return 0;                                  -- compte anonyme : rien
   end if;
-  insert into public.credits (user_id, solde) values (p_user, 0) on conflict (user_id) do nothing;
-  select offert_le into v_deja from public.credits where user_id = p_user;
-  if v_deja is not null then
-    return 0;                                  -- déjà offert à ce compte
-  end if;
-  -- une seule fois par adresse, même après suppression et recréation du compte
-  update public.credits set offert_le = now() where user_id = p_user;
+  -- Un seul verrou : l'empreinte de l'adresse. Une adresse, un lot, même après suppression du compte.
   begin
     insert into public.bienvenues (empreinte) values (md5(lower(btrim(v_email))));
   exception when unique_violation then
-    return 0;                                  -- cette adresse a déjà eu son lot
+    return 0;
   end;
+  insert into public.credits (user_id, solde, offert_le) values (p_user, 0, now())
+  on conflict (user_id) do update set offert_le = now();
   return public.ajouter_credits(p_user, p_scans, 'bienvenue');
 end;
 $$;
@@ -280,6 +276,23 @@ begin
   end if;
 end;
 $$;
+
+-- Pour tes essais : rend le lot de bienvenue à nouveau disponible pour une adresse.
+create or replace function public.reinitialiser_bienvenue(p_email text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from public.bienvenues where empreinte = md5(lower(btrim(p_email)));
+  update public.credits set offert_le = null
+   where user_id in (select id from auth.users where lower(email) = lower(btrim(p_email)));
+  return 'Le lot de bienvenue est de nouveau disponible pour ' || p_email;
+end;
+$$;
+
+revoke all on function public.reinitialiser_bienvenue(text) from public, anon, authenticated, service_role;
 
 -- Pour toi, dans l'éditeur SQL : offrir des scans à quelqu'un.
 create or replace function public.offrir_scans(p_email text, p_scans integer)

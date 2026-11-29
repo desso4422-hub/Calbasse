@@ -191,6 +191,10 @@ begin
   insert into auth.users (id, email) values (v, 'BIENVENUE@test.local');
   assert public.offrir_bienvenue(v, 20) = 0, 'même adresse, pas de nouveau lot';
   assert public.solde_de(v) = 0, 'solde du compte recréé';
+
+  -- 20 bis. Une commande remet le lot à disposition, pour les essais
+  assert public.reinitialiser_bienvenue('bienvenue@test.local') like 'Le lot%', 'remise à zéro';
+  assert public.offrir_bienvenue(v, 20) = 20, 'le lot repart après remise à zéro';
   delete from auth.users where id = v;
 end $$;
 
