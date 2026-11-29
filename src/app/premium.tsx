@@ -11,6 +11,7 @@ import { CONTACT, ECRIRE } from '../lib/mentions.ts';
 import { formater } from '../lib/nutrition.ts';
 import { serveurConfigure, type EtatCompteServeur } from '../services/api';
 import { chargerOffre, ErreurPaiement, lotsParDefaut, utiliserCode, type Lot, type Offre } from '../services/paiement';
+import { ecouterMeta, lireMeta, type MetaCompte } from '../services/sauvegarde';
 import { SCANS_BIENVENUE, SCANS_GRATUITS, soldeScans, useStore } from '../state/store';
 import { couleurs, polices } from '../theme';
 
@@ -108,9 +109,12 @@ export default function Premium() {
   const [offre, setOffre] = useState<Offre | null>(null);
   const [choisi, setChoisi] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
+  const [meta, setMeta] = useState<MetaCompte | null>(null);
 
   useEffect(() => {
     chargerOffre().then(setOffre);
+    lireMeta().then(setMeta);
+    return ecouterMeta(setMeta);
   }, []);
 
   const lots = offre?.lots ?? lotsParDefaut;
@@ -179,6 +183,35 @@ export default function Premium() {
         </T>
       </View>
 
+      {!illimite && !meta ? (
+        <Pressable
+          onPress={() => router.push('/compte')}
+          accessibilityRole="button"
+          accessibilityLabel={`Sauvegarder mon compte et recevoir ${offerts} scans offerts`}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            backgroundColor: couleurs.feuilleDouce,
+            borderWidth: 2,
+            borderColor: couleurs.feuille,
+            borderRadius: 18,
+            padding: 14,
+            opacity: pressed ? 0.85 : 1,
+          })}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <T g={800} taille={17}>
+              {offerts} scans offerts
+            </T>
+            <T taille={13} interligne={1.4} couleur={couleurs.encre2}>
+              Sauvegarde ton compte avec ton e-mail. C’est gratuit, et tu retrouves tes données si tu changes de téléphone.
+            </T>
+          </View>
+          <Icone nom="droite" taille={18} couleur={couleurs.feuille} />
+        </Pressable>
+      ) : null}
+
       {illimite ? null : (
         <View style={{ gap: 10 }}>
           {lots.map((l, i) => (
@@ -197,11 +230,7 @@ export default function Premium() {
         <T taille={13} interligne={1.45}>
           Tu paies en Mobile Money par WhatsApp, on t’envoie un code, tu le saisis ici et tes scans arrivent tout de suite. Un scan raté ou une photo sans nourriture ne te coûte rien.
         </T>
-        {solde === 0 && !etat.serveur?.telephone ? (
-          <T taille={13} interligne={1.45}>
-            Et si tu sauvegardes ton compte avec ton e-mail, tu reçois {offerts} scans offerts.
-          </T>
-        ) : null}
+
       </Carte>
 
       <SaisieCode onActive={apresCode} />

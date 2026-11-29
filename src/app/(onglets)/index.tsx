@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Anneau, Assiette } from '../../components/Graphiques';
 import { Icone } from '../../components/Icone';
@@ -8,6 +8,7 @@ import { T } from '../../components/T';
 import { CarteScanEnAttente } from '../../components/ScanEnAttente';
 import { Ecran } from '../../components/ui';
 import { serveurConfigure } from '../../services/api';
+import { ecouterMeta, lireMeta } from '../../services/sauvegarde';
 import { fonctions } from '../../config';
 import {
   additionner,
@@ -23,7 +24,7 @@ import {
   zero,
 } from '../../lib/nutrition.ts';
 import { brouillonDepuisRepas, useBrouillon } from '../../state/brouillon';
-import { creneauPourHeure, nomsCreneaux, repasDuJour, scansRestants, soldeScans, useStore, type Creneau, type Etat } from '../../state/store';
+import { creneauPourHeure, nomsCreneaux, repasDuJour, scansRestants, SCANS_BIENVENUE, soldeScans, useStore, type Creneau, type Etat } from '../../state/store';
 import { couleurs } from '../../theme';
 
 function totalJour(etat: Etat, jour: string) {
@@ -38,6 +39,12 @@ export default function Aujourdhui() {
   const cleAujourdhui = cleJour(aujourdhui);
   const [jour, setJour] = useState(cleAujourdhui);
   const estAujourdhui = jour === cleAujourdhui;
+  // L'offre « scans offerts » ne s'affiche que tant que le compte n'est pas sauvegardé
+  const [compteSauvegarde, setCompteSauvegarde] = useState(true);
+  useEffect(() => {
+    lireMeta().then((m) => setCompteSauvegarde(!!m));
+    return ecouterMeta((m) => setCompteSauvegarde(!!m));
+  }, []);
 
   const semaine = useMemo(() => {
     const debut = lundi(depuisCle(jour));
@@ -173,6 +180,36 @@ export default function Aujourdhui() {
           </>
         )}
       </T>
+
+      {serveurConfigure && fonctions.premium && !compteSauvegarde && estAujourdhui ? (
+        <Pressable
+          onPress={() => router.push('/compte')}
+          accessibilityRole="button"
+          accessibilityLabel="Sauvegarder mon compte et recevoir 20 scans offerts"
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            backgroundColor: couleurs.feuilleDouce,
+            borderRadius: 18,
+            padding: 14,
+            opacity: pressed ? 0.85 : 1,
+          })}
+        >
+          <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: couleurs.feuille, alignItems: 'center', justifyContent: 'center' }}>
+            <Icone nom="coche" taille={20} couleur={couleurs.blanc} epaisseur={3} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T g={800} taille={15}>
+              {SCANS_BIENVENUE} scans offerts
+            </T>
+            <T taille={12} interligne={1.4} couleur={couleurs.encre2}>
+              Sauvegarde ton compte avec ton e-mail{'\u00A0'}
+            </T>
+          </View>
+          <Icone nom="droite" taille={18} couleur={couleurs.feuille} />
+        </Pressable>
+      ) : null}
 
       <View style={{ gap: 10 }}>
         <T g={800} taille={17}>
