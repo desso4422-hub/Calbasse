@@ -1,0 +1,49 @@
+{
+  "flow": "flow-haricots.mp4",
+  "enregistrement": "ecran-haricots.mp4",
+  "photo": "plat-haricots.jpg",
+  "sortie": "demo-haricots.mp4",
+  "apercu": [
+    65,
+    320,
+    1014,
+    1265
+  ],
+  "t_camera": 11.5,
+  "t_resultat": 17.1,
+  "duree_cadrage": 1.0,
+  "duree_envoi": 0.9,
+  "duree_resultat": 2.5,
+  "t_final": 20.0,
+  "duree_finale": 3.0,
+  "textes": [
+    {
+      "de": 0.0,
+      "a": 2.9,
+      "texte": "Tu ne sais pas ce qu'il y a dans ton assiette ?"
+    },
+    {
+      "de": 2.9,
+      "a": 5.8,
+      "texte": "Prends juste la photo"
+    },
+    {
+      "de": 5.8,
+      "a": 7.6,
+      "texte": "Calbasse te dit tout",
+      "bas": true
+    }
+  ],
+  "zoom_final": 1.7,
+  "duree_zoom": 1.3,
+  "ralenti": 0.65,
+  "t_ouverture": 1.3,
+  "duree_ouverture": 1.1,
+  "vitesse_ouverture": 0.7,
+  "tremblement": {
+    "amplitude": 38,
+    "rotation": 0.15,
+    "secousses": 4,
+    "graine": 67
+  }
+}

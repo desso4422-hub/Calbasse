@@ -66,14 +66,23 @@ def ecran_envoi(img, rect, angle):
 def construire_ecran(cfg, tmp):
     """Toutes les images de l'écran du téléphone, dans l'ordre."""
     photo = Image.open(cfg["photo"]).convert("RGB")
-    cap = cv2.VideoCapture(cfg["enregistrement"])
+    cache = {}
 
     def image_a(t):
-        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
-        ok, f = cap.read()
-        if not ok:
+        """Image de l'enregistrement à l'instant t. On passe par ffmpeg : les enregistrements
+        d'écran ont une cadence variable, et la recherche d'OpenCV y tombe à côté."""
+        cle = round(max(0.0, t), 3)
+        if cle in cache:
+            return cache[cle]
+        dest = Path(tmp) / f"_ecran-{cle:.3f}.png"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{cle:.3f}", "-i", cfg["enregistrement"],
+                        "-frames:v", "1", str(dest)], check=False)
+        if not dest.exists():
             raise SystemExit(f"image introuvable à {t} s dans l'enregistrement")
-        return Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
+        img = Image.open(dest).convert("RGB")
+        dest.unlink(missing_ok=True)
+        cache[cle] = img
+        return img
 
     base_cam = image_a(cfg["t_camera"])
     rect = cfg["apercu"]
@@ -96,7 +105,6 @@ def construire_ecran(cfg, tmp):
     for i in range(n):                                   # 3. le résultat, tel que l'app l'affiche
         images.append(image_a(cfg["t_resultat"] + i / FPS))
 
-    cap.release()
     return images
 
 
@@ -289,13 +297,13 @@ def appliquer_tremblement(frames, cfg):
 
 def queue(cfg):
     """Le plan final : l'écran de résultat en grand, avec un lent rapprochement."""
-    cap = cv2.VideoCapture(cfg["enregistrement"])
-    cap.set(cv2.CAP_PROP_POS_MSEC, cfg["t_final"] * 1000)
-    ok, f = cap.read()
-    cap.release()
-    if not ok:
+    dest = Path(cfg["enregistrement"]).with_suffix(".finale.png")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(cfg["t_final"]), "-i", cfg["enregistrement"],
+                    "-frames:v", "1", str(dest)], check=False)
+    if not dest.exists():
         raise SystemExit("image finale introuvable")
-    src = Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)).crop((0, 90, 1080, 2290))
+    src = Image.open(dest).convert("RGB").crop((0, 90, 1080, 2290))
+    dest.unlink(missing_ok=True)
     images = []
     n = int(cfg["duree_finale"] * FPS)
     for i in range(n):
