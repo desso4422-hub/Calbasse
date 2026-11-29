@@ -15,4 +15,4 @@ eval "$(CANAL=$CANAL node -e '
   for (const [k, v] of Object.entries(env)) if (!process.env[k]) console.log(`export ${k}=${JSON.stringify(v)}`);
 ')"
 EAS_BUILD_PROFILE=$CANAL node scripts/verifier-production.mjs
-npx --yes eas-cli@latest update --channel "$CANAL" --message "$MESSAGE" --non-interactive
+npx --yes eas-cli@latest update --channel "$CANAL" --message "$MESSAGE" --environment production --non-interactive
