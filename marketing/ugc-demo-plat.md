@@ -20,16 +20,20 @@ dérives et deux ou trois micro-secousses, comme quelqu'un qui filme avec son t�
 cadrage reste globalement le même du début à la fin : pas de panoramique, pas de zoom,
 l'assiette ne sort jamais du cadre.
 
-Une main pousse l'assiette du plat au centre du cadre. Aussitôt après, une main entre par le
-bas de l'image en tenant un téléphone bien vertical, l'amène au-dessus de l'assiette et l'y
-maintient jusqu'à la fin, avec les légers tremblements naturels d'une main qui tient un
-téléphone.
+DÉBUT : la table est vide, on ne voit que le bois. Rien dessus.
+
+Puis la main d'une personne noire africaine entre par le côté droit du cadre en poussant
+l'assiette du plat, la fait glisser jusqu'au centre du cadre, la lâche et ressort.
+
+Aussitôt après, une main de la même personne entre par le bas de l'image en tenant un
+téléphone bien vertical, l'amène au-dessus de l'assiette et l'y maintient jusqu'à la fin,
+avec les légers tremblements naturels d'une main qui tient un téléphone.
 
 Le téléphone reste vertical et droit, centré, son écran entièrement visible dans le cadre.
 L'écran est un rectangle vert vif uni et mat, sans rien dessus : ni interface, ni texte, ni
 reflet, ni éclat de lumière.
 
-Une seule assiette sur la table, rien d'autre.
+Une seule assiette sur la table, rien d'autre. Elle n'apparaît que quand la main la pousse.
 
 Son : une pièce calme, un très léger bruit d'ambiance de cuisine.
 
@@ -45,6 +49,7 @@ Pas de texte à l'image, pas de sous-titres, pas de logo.
 | Le téléphone arrive trop tard | « Le téléphone est déjà dans le cadre dès la deuxième seconde. » |
 | La génération audio échoue | Supprimer la ligne « Son : … » : l'audio sera remplacé au montage. |
 | Le mouvement est trop sage | Le montage peut l'ajouter : voir `tremblement` dans `demo/config.json`. |
+| L'assiette est là dès la première image | « La première seconde montre uniquement la table en bois, parfaitement vide. » |
 
 ## Le tremblement, mesuré sur la référence
 
