@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Assiette } from '../components/Graphiques';
 import { Icone, type NomIcone } from '../components/Icone';
@@ -30,6 +30,8 @@ export default function Scanner() {
   const [flash, setFlash] = useState(false);
   const [indice, setIndice] = useState('');
   const [analyse, setAnalyse] = useState(false);
+  // Photo choisie mais pas encore envoyée : on laisse le temps d'écrire ce qu'il y a dedans.
+  const [photo, setPhoto] = useState<{ uri: string; width: number; height: number } | null>(null);
 
   const restants = scansRestants(etat);
   const solde = soldeScans(etat);
@@ -147,8 +149,11 @@ export default function Scanner() {
     if (quotaSuivi && restants <= 0) return quotaAtteint();
     if (!camera.current || !pret) return;
     try {
-      const photo = await camera.current.takePictureAsync({ quality: 0.8 });
-      if (photo) await analyser(photo);
+      const prise = await camera.current.takePictureAsync({ quality: 0.8 });
+      if (prise) {
+        setErreur(null);
+        setPhoto(prise);
+      }
     } catch {
       setErreur('Photo impossible. Réessaie dans un instant.');
     }
@@ -157,7 +162,10 @@ export default function Scanner() {
   const galerie = async () => {
     if (quotaSuivi && restants <= 0) return quotaAtteint();
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
-    if (!res.canceled && res.assets[0]) await analyser(res.assets[0]);
+    if (!res.canceled && res.assets[0]) {
+      setErreur(null);
+      setPhoto(res.assets[0]);
+    }
   };
 
   const cameraAutorisee = permission?.granted;
@@ -194,7 +202,9 @@ export default function Scanner() {
 
         <View style={{ alignItems: 'center', gap: 14, marginTop: 22 }}>
           <View style={{ width: '88%', maxWidth: COTE, aspectRatio: 1, borderRadius: 26, overflow: 'hidden', backgroundColor: '#2A1A10' }}>
-            {cameraAutorisee ? (
+            {photo ? (
+              <Image source={{ uri: photo.uri }} style={{ flex: 1 }} resizeMode="cover" accessibilityLabel="Photo choisie" />
+            ) : cameraAutorisee ? (
               <CameraView ref={camera} style={{ flex: 1 }} facing="back" enableTorch={flash} onCameraReady={() => setPret(true)} />
             ) : (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}>
@@ -250,7 +260,7 @@ export default function Scanner() {
           </View>
           <View style={{ backgroundColor: couleurs.nuit2, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 }}>
             <T g={600} taille={13} couleur={couleurs.sable}>
-              Cadre l’assiette entière, vue de dessus
+              {photo ? 'Dis ce qu’il y a dedans, puis lance le scan' : 'Cadre l’assiette entière, vue de dessus'}
             </T>
           </View>
         </View>
@@ -306,28 +316,59 @@ export default function Scanner() {
 
         <View style={{ flex: 1, minHeight: 24 }} />
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 24 }}>
-          <Action icone="image" titre="Galerie" onPress={galerie} desactive={analyse} />
-          <Pressable
-            onPress={photographier}
-            disabled={analyse || (cameraAutorisee && !pret)}
-            accessibilityRole="button"
-            accessibilityLabel="Prendre la photo"
-            style={({ pressed }) => ({
-              width: 84,
-              height: 84,
-              borderRadius: 42,
-              borderWidth: 4,
-              borderColor: couleurs.sable,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: !cameraAutorisee || analyse ? 0.4 : pressed ? 0.8 : 1,
-            })}
-          >
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: couleurs.sable }} />
-          </Pressable>
-          <Action icone="liste" titre="Choisir un plat" onPress={() => router.replace({ pathname: '/choisir', params: { mode: 'nouveau' } })} desactive={analyse} />
-        </View>
+        {photo ? (
+          <View style={{ paddingHorizontal: 24, gap: 14 }}>
+            <Pressable
+              onPress={() => analyser(photo)}
+              disabled={analyse}
+              accessibilityRole="button"
+              accessibilityLabel="Lancer le scan de cette photo"
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 10,
+                height: 58,
+                borderRadius: 18,
+                backgroundColor: couleurs.terreCuite,
+                opacity: analyse ? 0.5 : pressed ? 0.85 : 1,
+              })}
+            >
+              <Icone nom="appareil" taille={20} couleur={couleurs.blanc} />
+              <T g={700} taille={17} couleur={couleurs.blanc}>
+                Lancer le scan
+              </T>
+            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' }}>
+              <Action icone="croix" titre="Changer de photo" onPress={() => setPhoto(null)} desactive={analyse} />
+              <Action icone="image" titre="Galerie" onPress={galerie} desactive={analyse} />
+              <Action icone="liste" titre="Choisir un plat" onPress={() => router.replace({ pathname: '/choisir', params: { mode: 'nouveau' } })} desactive={analyse} />
+            </View>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 24 }}>
+            <Action icone="image" titre="Galerie" onPress={galerie} desactive={analyse} />
+            <Pressable
+              onPress={photographier}
+              disabled={analyse || (cameraAutorisee && !pret)}
+              accessibilityRole="button"
+              accessibilityLabel="Prendre la photo"
+              style={({ pressed }) => ({
+                width: 84,
+                height: 84,
+                borderRadius: 42,
+                borderWidth: 4,
+                borderColor: couleurs.sable,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: !cameraAutorisee || analyse ? 0.4 : pressed ? 0.8 : 1,
+              })}
+            >
+              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: couleurs.sable }} />
+            </Pressable>
+            <Action icone="liste" titre="Choisir un plat" onPress={() => router.replace({ pathname: '/choisir', params: { mode: 'nouveau' } })} desactive={analyse} />
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
