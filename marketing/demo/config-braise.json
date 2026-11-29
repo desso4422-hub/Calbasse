@@ -1,0 +1,29 @@
+{
+  "flow": "flow-braise.mp4",
+  "enregistrement": "ecran-braise.mp4",
+  "photo": "plat-braise.jpg",
+  "sortie": "demo-braise.mp4",
+  "apercu": [65, 320, 1014, 1265],
+  "t_camera": 17.8,
+  "t_resultat": 35.8,
+  "duree_arret": 0.5,
+  "t_defilement": 37.15,
+  "vitesse_resultat": 0.88,
+  "duree_cadrage": 0.8,
+  "duree_envoi": 0.7,
+  "duree_resultat": 2.7,
+  "t_final": 39.1,
+  "duree_finale": 3.0,
+  "textes": [
+    { "de": 0.0, "a": 2.9, "texte": "Tu ne sais pas ce qu'il y a dans ton assiette ?" },
+    { "de": 2.9, "a": 5.2, "texte": "Prends juste la photo" },
+    { "de": 5.2, "a": 7.6, "texte": "Calbasse te dit tout", "bas": true }
+  ],
+  "zoom_final": 1.7,
+  "duree_zoom": 1.3,
+  "ralenti": 0.65,
+  "t_ouverture": 0.2,
+  "duree_ouverture": 0.8,
+  "vitesse_ouverture": 1.2,
+  "tremblement": { "amplitude": 38, "rotation": 0.15, "secousses": 4, "graine": 127 }
+}
