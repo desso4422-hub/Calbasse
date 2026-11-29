@@ -24,13 +24,15 @@ const scans: Scan[] = [];
 const corrections: { user: string; scanId: string; proposees: unknown; finales: unknown }[] = [];
 const signalements: { user: string; alimentId: string }[] = [];
 const abonnements = new Map<string, { plan: 'mensuel' | 'annuel'; fin: number }>();
-const codes = new Map<string, { plan: 'mensuel' | 'annuel'; jours: number; utilisePar?: string }>();
+const codes = new Map<string, { plan: 'mensuel' | 'annuel'; jours: number; scans?: number; utilisePar?: string }>();
 const paiements = new Map<string, Paiement>();
 const emailDe = new Map<string, string>();         // utilisateur → e-mail confirmé
 const liaisons = new Map<string, string>();        // e-mail en attente de confirmation → utilisateur
 const sauvegardes = new Map<string, { revision: number; donnees: unknown; maj: string }>();
 const CODE_EMAIL = '123456';                       // le « code reçu par e-mail » du faux Supabase
 const essais = new Map<string, number>();
+const soldes = new Map<string, number>();
+const offerts = new Set<string>();
 
 const forfait = (id: string): Premium => {
   const a = abonnements.get(id);
@@ -62,20 +64,23 @@ const depots: Depots = {
   async reserverScan(id, cle, gratuit, premium, budget, parMinute): Promise<Reservation> {
     const jour = jourLagos();
     const f = forfait(id);
-    const limite = f ? premium : gratuit;
+    const solde = soldes.get(id) ?? 0;
+    const limite = gratuit + solde;
+    const etat = { premium: f, illimite: false, solde, gratuitsRestants: gratuit };
     const existant = scans.find((s) => s.user === id && s.cle === cle);
     const autres = scans.filter((s) => s.user === id && s.jour === jour && s.cle !== cle && compte(s)).length;
     if (existant && (existant.statut === 'ok' || existant.statut === 'hors_sujet')) {
-      return { statut: 'deja', scan_id: existant.id, resultat: existant.resultat, premium: f, limite, restants: Math.max(0, limite - autres - (existant.statut === 'ok' ? 1 : 0)) };
+      return { ...etat, statut: 'deja', scan_id: existant.id, resultat: existant.resultat, limite, restants: Math.max(0, limite - autres - (existant.statut === 'ok' ? 1 : 0)) };
     }
-    if (existant && existant.statut === 'en_cours' && Date.now() - existant.cree < 180_000) return { statut: 'en_cours', scan_id: existant.id, premium: f, limite, restants: limite - autres - 1 };
-    if (autres >= limite) return { statut: 'quota', premium: f, limite, restants: 0 };
-    if (scans.filter((s) => s.user === id && s.cle !== cle && Date.now() - s.cree < 60_000).length >= parMinute) return { statut: 'trop_vite', premium: f, limite, restants: limite - autres };
-    if (scans.filter((s) => s.jour === jour && compte(s)).length >= budget) return { statut: 'budget', premium: f, limite, restants: limite - autres };
+    if (existant && existant.statut === 'en_cours' && Date.now() - existant.cree < 180_000) return { ...etat, statut: 'en_cours', scan_id: existant.id, limite, restants: limite - autres - 1 };
+    if (autres >= limite) return { ...etat, statut: 'quota', limite, restants: 0 };
+    if (scans.filter((s) => s.user === id && s.cle !== cle && Date.now() - s.cree < 60_000).length >= parMinute) return { ...etat, statut: 'trop_vite', limite, restants: limite - autres };
+    if (scans.filter((s) => s.jour === jour && compte(s)).length >= budget) return { ...etat, statut: 'budget', limite, restants: limite - autres };
     const s: Scan = existant ?? { id: crypto.randomUUID(), user: id, cle, jour, statut: 'en_cours', cree: Date.now() };
     Object.assign(s, { jour, statut: 'en_cours', cree: Date.now() });
     if (!existant) scans.push(s);
-    return { statut: 'nouveau', scan_id: s.id, premium: f, limite, restants: limite - autres - 1 };
+    if (autres >= gratuit && solde > 0) soldes.set(id, solde - 1);
+    return { ...etat, statut: 'nouveau', scan_id: s.id, limite, restants: limite - autres - 1 };
   },
   async terminerScan(scanId, p) {
     const s = scans.find((x) => x.id === scanId)!;
@@ -84,10 +89,18 @@ const depots: Depots = {
   async echouerScan(scanId) {
     scans.find((x) => x.id === scanId)!.statut = 'echec';
   },
-  async etatCompte(id, gratuit, premium) {
-    const f = forfait(id);
-    const limite = f ? premium : gratuit;
-    return { limite, premium: f, restants: Math.max(0, limite - scans.filter((s) => s.user === id && s.jour === jourLagos() && compte(s)).length) };
+  async etatCompte(id, gratuit) {
+    const solde = soldes.get(id) ?? 0;
+    const faits = scans.filter((s) => s.user === id && s.jour === jourLagos() && compte(s)).length;
+    const gratuitsRestants = Math.max(0, gratuit - faits);
+    return { limite: gratuit + solde, premium: forfait(id), illimite: false, solde, gratuitsRestants, restants: gratuitsRestants + solde };
+  },
+  async offrirBienvenue(id, n) {
+    const email = emailDe.get(id);
+    if (!email || offerts.has(email)) return 0;
+    offerts.add(email);
+    soldes.set(id, (soldes.get(id) ?? 0) + n);
+    return n;
   },
   async utiliserCode(id, code) {
     const essaisRecents = essais.get(id) ?? 0;
@@ -96,8 +109,9 @@ const depots: Depots = {
     if (!c) { essais.set(id, essaisRecents + 1); return { statut: 'invalide' }; }
     if (c.utilisePar) { essais.set(id, essaisRecents + 1); return { statut: 'deja_utilise' }; }
     c.utilisePar = id;
-    activer(id, c.plan, c.jours);
-    return { statut: 'ok' };
+    const n = c.scans ?? 100;
+    soldes.set(id, (soldes.get(id) ?? 0) + n);
+    return { statut: 'ok', scans: n, solde: soldes.get(id) };
   },
   async creerPaiement(id, plan, montant) {
     const tid = 'CAL' + crypto.randomUUID().replace(/-/g, '').slice(0, 18).toUpperCase();
@@ -149,6 +163,8 @@ const api = creerGestionnaire({
   vision,
   config: {
     modele: 'faux', gratuit: GRATUITS, premium: PREMIUM, budget: 300, parMinute: 6, cinetpay: null,
+    bienvenue: 20,
+    lots: [{ scans: 30, prix: 600 }, { scans: 100, prix: 1500 }, { scans: 300, prix: 3500 }],
     tarifs: { mensuel: { montant: 1500, jours: 30 }, annuel: { montant: 12000, jours: 365 } },
   },
 });
@@ -232,8 +248,9 @@ createServer(async (req, res) => {
   // Outil d'essai : joue le rôle de « select * from creer_codes('mensuel', 30, 1) » dans l'éditeur SQL de Supabase
   if (url.pathname === '/__creer-code') {
     const code = 'CAL-' + crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase().replace(/(.{4})(.{4})(.{4})/, '$1-$2-$3');
-    codes.set(code, { plan: 'mensuel', jours: 30 });
-    return ecrire(200, { code });
+    const n = Number(url.searchParams.get('scans') ?? 100);
+    codes.set(code, { plan: 'mensuel', jours: 30, scans: n });
+    return ecrire(200, { code, scans: n });
   }
   if (url.pathname === '/__etat') return ecrire(200, { utilisateurs: utilisateurs.size, scans: scans.length, corrections, signalements, abonnes: [...abonnements.keys()].length, sauvegardes: [...sauvegardes.values()].map((x) => x.donnees), emails: [...emailDe.values()] });
   return ecrire(404, { erreur: 'inconnu' });

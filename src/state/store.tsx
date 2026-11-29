@@ -83,12 +83,16 @@ export type Etat = {
   clients: ClientCoach[];
   signalements: Signalement[];
   /** Dernier état du compte renvoyé par le serveur (il fait foi pour Premium et les scans) */
-  serveur?: { jour: string; scansRestants: number; limite: number; telephone?: string | null };
+  serveur?: { jour: string; scansRestants: number; limite: number; solde?: number; gratuitsRestants?: number; illimite?: boolean; telephone?: string | null };
   scansEnAttente?: ScanEnAttente[];
 };
 
+/** Scans offerts chaque jour, sans rien acheter */
 export const SCANS_GRATUITS = 1;
+/** Ancien forfait à durée : gardé pour les codes déjà vendus */
 export const SCANS_PREMIUM = 10;
+/** Scans offerts une fois, à la création d'un compte avec e-mail */
+export const SCANS_BIENVENUE = 20;
 
 const etatInitial: Etat = {
   version: 1,
@@ -149,6 +153,9 @@ function reducteur(etat: Etat, action: Action): Etat {
           jour: cleJour(new Date()),
           scansRestants: action.compte.scansRestants,
           limite: action.compte.limite,
+          solde: action.compte.solde ?? 0,
+          gratuitsRestants: action.compte.gratuitsRestants ?? 0,
+          illimite: action.compte.illimite ?? false,
           telephone: action.compte.telephone ?? null,
         },
       };
@@ -246,6 +253,11 @@ export function useStore(): Valeur {
 
 export function estPremium(etat: Etat, maintenant = new Date()): boolean {
   return !!etat.abonnement && etat.abonnement.jusquau >= cleJour(maintenant);
+}
+
+/** Scans achetés ou offerts qu'il reste, sans date limite. Le serveur fait foi. */
+export function soldeScans(etat: Etat): number {
+  return etat.serveur?.solde ?? 0;
 }
 
 export function scansRestants(etat: Etat, maintenant = new Date()): number {

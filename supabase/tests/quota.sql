@@ -121,43 +121,105 @@ begin
 end $$;
 
 
--- ——— Forfait payant : 1 scan gratuit par jour, 10 avec le forfait ———
+-- ——— Scans achetés : 1 gratuit par jour, puis le solde ———
 
 do $$
 declare
   u uuid := pg_temp.nouveau_user();
-  r jsonb; premium jsonb;
+  r jsonb; e jsonb; i integer;
 begin
-  -- 13. Gratuit : 1 scan par jour, le 2e est refusé
+  -- 13. Gratuit : 1 scan par jour, le 2e est refusé quand le solde est vide
   r := public.reserver_scan(u, 'gratuit-001', 1, 10, 1000);
-  assert r->>'statut' = 'nouveau' and (r->>'limite')::int = 1 and r->'premium' = 'null'::jsonb, 'gratuit: ' || r::text;
+  assert r->>'statut' = 'nouveau' and (r->>'limite')::int = 1 and (r->>'solde')::int = 0, 'gratuit: ' || r::text;
   perform public.terminer_scan((r->>'scan_id')::uuid, '{}', 'm', 1, '{}');
   r := public.reserver_scan(u, 'gratuit-002', 1, 10, 1000);
-  assert r->>'statut' = 'quota' and (r->>'limite')::int = 1, 'quota gratuit: ' || r::text;
-  assert public.etat_compte(u, 1, 10)->>'restants' = '0' and (public.etat_compte(u, 1, 10)->>'limite')::int = 1;
+  assert r->>'statut' = 'quota', 'quota gratuit: ' || r::text;
+  e := public.etat_compte(u, 1, 10);
+  assert (e->>'restants')::int = 0 and (e->>'limite')::int = 1 and (e->>'solde')::int = 0, 'état: ' || e::text;
 
-  -- 14. Le forfait porte la limite à 10, sur-le-champ, et le scan déjà fait compte dans les 10
-  premium := public.activer_abonnement(u, 'mensuel', 30, 'manuel');
-  assert premium->>'plan' = 'mensuel', 'forfait activé: ' || premium::text;
-  assert (public.etat_compte(u, 1, 10)->>'limite')::int = 10 and (public.etat_compte(u, 1, 10)->>'restants')::int = 9;
-  r := public.reserver_scan(u, 'gratuit-002', 1, 10, 1000);
-  assert r->>'statut' = 'nouveau' and (r->>'restants')::int = 8 and r->'premium'->>'plan' = 'mensuel', 'scan premium: ' || r::text;
+  -- 14. Un lot de scans débloque tout de suite, sans date limite
+  assert public.ajouter_credits(u, 5, 'manuel') = 5, 'solde après achat';
+  e := public.etat_compte(u, 1, 10);
+  assert (e->>'solde')::int = 5 and (e->>'restants')::int = 5 and (e->>'gratuitsRestants')::int = 0, 'état avec solde: ' || e::text;
+
+  -- 15. Les scans suivants puisent dans le solde, un par un, et seulement s'ils réussissent
+  r := public.reserver_scan(u, 'achete-001', 1, 10, 1000, 100);
+  assert r->>'statut' = 'nouveau' and (r->>'restants')::int = 4, 'scan sur solde: ' || r::text;
   perform public.terminer_scan((r->>'scan_id')::uuid, '{}', 'm', 1, '{}');
-  for i in 3..10 loop
-    r := public.reserver_scan(u, 'gratuit-' || lpad(i::text, 3, '0'), 1, 10, 1000, 100);
+  assert public.solde_de(u) = 4, 'un scan réussi débite une unité : ' || public.solde_de(u);
+
+  r := public.reserver_scan(u, 'achete-002', 1, 10, 1000, 100);
+  perform public.echouer_scan((r->>'scan_id')::uuid, 'panne du modèle');
+  assert public.solde_de(u) = 4, 'un scan en échec ne coûte rien : ' || public.solde_de(u);
+
+  r := public.reserver_scan(u, 'achete-003', 1, 10, 1000, 100);
+  perform public.terminer_scan((r->>'scan_id')::uuid, '{}', 'm', 1, '{}', false);
+  assert public.solde_de(u) = 4, 'une photo sans nourriture ne coûte rien : ' || public.solde_de(u);
+
+  -- 16. Le solde s'épuise, et là seulement on est bloqué
+  for i in 4..7 loop
+    r := public.reserver_scan(u, 'achete-' || lpad(i::text, 3, '0'), 1, 10, 1000, 100);
     assert r->>'statut' = 'nouveau', 'scan ' || i || ': ' || r::text;
     perform public.terminer_scan((r->>'scan_id')::uuid, '{}', 'm', 1, '{}');
   end loop;
-  r := public.reserver_scan(u, 'gratuit-011', 1, 10, 1000, 100);
-  assert r->>'statut' = 'quota' and (r->>'limite')::int = 10, 'le 11e est refusé: ' || r::text;
+  assert public.solde_de(u) = 0, 'solde épuisé : ' || public.solde_de(u);
+  r := public.reserver_scan(u, 'achete-008', 1, 10, 1000, 100);
+  assert r->>'statut' = 'quota' and (r->>'restants')::int = 0, 'bloqué une fois le solde vide: ' || r::text;
 
-  -- 15. Forfait échu : retour à 1 scan par jour
-  update public.abonnements set jusqu_au = now() - interval '1 minute' where user_id = u;
-  assert public.forfait_de(u) is null, 'forfait échu';
-  assert (public.etat_compte(u, 1, 10)->>'limite')::int = 1, 'retour au gratuit';
+  -- 17. Le journal garde la trace de chaque mouvement
+  assert (select count(*) from public.credits_mouvements where user_id = u and motif = 'scan') = 5, 'journal des débits';
+  assert (select sum(delta) from public.credits_mouvements where user_id = u) = 0, 'somme des mouvements';
+end $$;
 
-  -- 16. Réabonnement : la durée s'ajoute à la fin du forfait en cours, sans perdre de jours
-  perform public.activer_abonnement(u, 'mensuel', 30, 'code');
+-- ——— Lot de bienvenue : une fois par adresse e-mail ———
+
+do $$
+declare u uuid := gen_random_uuid(); v uuid := gen_random_uuid(); a uuid := pg_temp.nouveau_user();
+begin
+  -- 18. Un compte anonyme ne reçoit rien
+  assert public.offrir_bienvenue(a, 20) = 0, 'compte anonyme : pas de lot';
+  assert public.solde_de(a) = 0, 'solde anonyme';
+
+  -- 19. Un compte avec e-mail reçoit le lot, une seule fois
+  insert into auth.users (id, email) values (u, 'bienvenue@test.local');
+  assert public.offrir_bienvenue(u, 20) = 20, 'premier lot';
+  assert public.offrir_bienvenue(u, 20) = 0, 'pas deux fois';
+  assert public.solde_de(u) = 20, 'solde après lot : ' || public.solde_de(u);
+
+  -- 20. Supprimer son compte et recommencer avec la même adresse ne redonne rien
+  delete from auth.users where id = u;
+  insert into auth.users (id, email) values (v, 'BIENVENUE@test.local');
+  assert public.offrir_bienvenue(v, 20) = 0, 'même adresse, pas de nouveau lot';
+  assert public.solde_de(v) = 0, 'solde du compte recréé';
+  delete from auth.users where id = v;
+end $$;
+
+-- ——— Codes qui portent des scans ———
+
+do $$
+declare u uuid := pg_temp.nouveau_user(); w uuid := pg_temp.nouveau_user(); codes text[]; r jsonb;
+begin
+  -- 21. Les codes vendus par WhatsApp donnent des scans
+  select array_agg(c) into codes from public.creer_codes_scans(100, 2, 'lot test') c;
+  assert array_length(codes, 1) = 2 and codes[1] ~ '^CAL-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$', 'format: ' || codes::text;
+  r := public.utiliser_code(u, lower(codes[1]));
+  assert r->>'statut' = 'ok' and (r->>'scans')::int = 100 and (r->>'solde')::int = 100, 'code scans: ' || r::text;
+  assert public.solde_de(u) = 100, 'solde après code';
+  -- 22. Un code ne sert qu'une fois
+  assert public.utiliser_code(w, codes[1])->>'statut' = 'deja_utilise', 'code réutilisé';
+  -- 23. Deux lots s'additionnent
+  r := public.utiliser_code(u, codes[2]);
+  assert (r->>'solde')::int = 200, 'deux lots: ' || r::text;
+end $$;
+
+-- ——— Abonnement à durée : les anciens codes restent valables ———
+
+do $$
+declare u uuid := pg_temp.nouveau_user(); premium jsonb;
+begin
+  -- 24. activer_abonnement fonctionne toujours, et les durées se cumulent
+  premium := public.activer_abonnement(u, 'mensuel', 30, 'manuel');
+  assert premium->>'plan' = 'mensuel', 'forfait activé: ' || premium::text;
   perform public.activer_abonnement(u, 'mensuel', 30, 'code');
   assert (select jusqu_au from public.abonnements where user_id = u) > now() + interval '59 days'
      and (select jusqu_au from public.abonnements where user_id = u) < now() + interval '61 days', 'deux mois cumulés';
@@ -177,7 +239,7 @@ begin
   -- 18. Un code active le forfait, y compris saisi en minuscules avec des espaces
   r := public.utiliser_code(a, '  ' || lower(codes[1]) || ' ');
   assert r->>'statut' = 'ok' and r->'premium'->>'plan' = 'mensuel', 'code accepté: ' || r::text;
-  assert (public.etat_compte(a, 1, 10)->>'limite')::int = 10, 'forfait actif après le code';
+  assert public.forfait_de(a) is not null, 'forfait actif après le code';
 
   -- 19. Usage unique : le même code ne sert pas à un autre
   r := public.utiliser_code(b, codes[1]);

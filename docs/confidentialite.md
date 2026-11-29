@@ -34,7 +34,7 @@ Nos prestataires techniques : Supabase (hébergement de la base de données et d
 
 ## Combien de temps
 
-Tes scans, corrections, signalements et ta sauvegarde en ligne sont gardés tant que ton compte existe. Quand tu supprimes ton compte, ils sont effacés avec lui.
+Tes scans, corrections, signalements et ta sauvegarde en ligne sont gardés tant que ton compte existe. Quand tu supprimes ton compte, ils sont effacés avec lui. Nous gardons seulement une empreinte de ton adresse e-mail, impossible à relire, pour que les scans offerts à l’inscription ne soient donnés qu’une fois par adresse.
 
 ## Tes droits
 

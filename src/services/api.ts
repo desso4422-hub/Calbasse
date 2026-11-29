@@ -32,8 +32,17 @@ const CLE_JETON = 'calbasse.jeton';
 /** État du compte tel que le serveur le renvoie */
 export type EtatCompteServeur = {
   premium: { plan: 'mensuel' | 'annuel'; jusquau: string } | null;
+  /** Compte sans limite (test, démonstration) */
+  illimite?: boolean;
+  /** Scans achetés ou offerts qu'il reste, sans date limite */
+  solde?: number;
+  /** Scans gratuits qu'il reste aujourd'hui */
+  gratuitsRestants?: number;
+  /** Tout ce qui est utilisable maintenant : le gratuit du jour plus le solde */
   scansRestants: number;
   limite: number;
+  /** Scans qui viennent d'être offerts (lot de bienvenue) */
+  offerts?: number;
   /** Numéro vérifié, masqué (« +22901••••3456 »), ou null */
   telephone: string | null;
 };

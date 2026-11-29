@@ -18,6 +18,15 @@ export const tarifs = {
   annuel: { prix: 12000, jours: 365 },
 } as const;
 
+/** Les lots de scans vendus, si le serveur ne répond pas. Le serveur fait foi. */
+export const lotsParDefaut: Lot[] = [
+  { scans: 30, prix: 600 },
+  { scans: 100, prix: 1500 },
+  { scans: 300, prix: 3500 },
+];
+
+export type Lot = { scans: number; prix: number };
+
 export const modePaiement: 'serveur' | 'demo' = serveurConfigure ? 'serveur' : 'demo';
 
 export class ErreurPaiement extends Error {}
@@ -58,6 +67,10 @@ export type Offre = {
   /** Le paiement en ligne (CinetPay) est configuré côté serveur */
   paiement: boolean;
   tarifs: { mensuel: { prix: number; jours: number }; annuel: { prix: number; jours: number } };
+  /** Les lots de scans en vente */
+  lots: Lot[];
+  /** Scans offerts à la création d'un compte avec e-mail */
+  scansOfferts: number;
   scansGratuits: number;
   scansPremium: number;
 };
@@ -66,7 +79,10 @@ export type Offre = {
 export async function chargerOffre(): Promise<Offre | null> {
   if (!serveurConfigure) return null;
   try {
-    const r = (await appelApi('/sante')) as { paiement?: boolean; tarifs?: Record<string, { montant: number; jours: number }>; scansGratuits?: number; scansPremium?: number };
+    const r = (await appelApi('/sante')) as {
+      paiement?: boolean; tarifs?: Record<string, { montant: number; jours: number }>;
+      lots?: Lot[]; scansOfferts?: number; scansGratuits?: number; scansPremium?: number;
+    };
     if (!r.tarifs?.mensuel || !r.tarifs?.annuel) return null;
     return {
       paiement: !!r.paiement,
@@ -74,6 +90,8 @@ export async function chargerOffre(): Promise<Offre | null> {
         mensuel: { prix: r.tarifs.mensuel.montant, jours: r.tarifs.mensuel.jours },
         annuel: { prix: r.tarifs.annuel.montant, jours: r.tarifs.annuel.jours },
       },
+      lots: Array.isArray(r.lots) && r.lots.length ? r.lots : lotsParDefaut,
+      scansOfferts: r.scansOfferts ?? 20,
       scansGratuits: r.scansGratuits ?? 1,
       scansPremium: r.scansPremium ?? 10,
     };
@@ -82,11 +100,11 @@ export async function chargerOffre(): Promise<Offre | null> {
   }
 }
 
-/** Active le forfait avec un code d'activation reçu après un paiement Mobile Money. */
-export async function utiliserCode(code: string): Promise<EtatCompteServeur> {
+/** Ajoute les scans d'un lot avec le code reçu après un paiement Mobile Money. */
+export async function utiliserCode(code: string): Promise<EtatCompteServeur & { scansAjoutes: number }> {
   try {
     const r = await appelApi('/codes', { methode: 'POST', corps: { code: formaterCode(code) } });
-    return r.compte as EtatCompteServeur;
+    return { ...(r.compte as EtatCompteServeur), scansAjoutes: (r.scans as number) ?? 0 };
   } catch (e) {
     throw new ErreurPaiement(e instanceof ErreurApi ? e.message : 'Le code n’a pas pu être vérifié. Vérifie ta connexion et réessaie.');
   }

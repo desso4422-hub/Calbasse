@@ -77,8 +77,8 @@ test('parcours complet d’un client : gratuit, quota, code, forfait, correction
 
   const sante = await appel('GET', '/sante');
   assert.equal(sante.corps.scansGratuits, 1);
-  assert.equal(sante.corps.scansPremium, 10);
-  assert.deepEqual(sante.corps.tarifs, { mensuel: { montant: 1500, jours: 30 }, annuel: { montant: 12000, jours: 365 } });
+  assert.equal(sante.corps.scansOfferts, 20);
+  assert.deepEqual(sante.corps.lots, [{ scans: 30, prix: 600 }, { scans: 100, prix: 1500 }, { scans: 300, prix: 3500 }]);
   assert.equal(sante.corps.paiement, false);
 
   // Connexion anonyme (faux Supabase), puis on utilise la fonction comme le ferait l'app
@@ -88,14 +88,18 @@ test('parcours complet d’un client : gratuit, quota, code, forfait, correction
 
   assert.equal((await appel('GET', '/compte')).statut, 401, 'sans jeton');
   assert.equal((await appel('GET', '/compte', 'tok-inconnu')).statut, 401, 'jeton inconnu');
-  assert.deepEqual((await appel('GET', '/compte', jeton)).corps, { premium: null, scansRestants: 1, limite: 1, telephone: null });
+  const compte0 = (await appel('GET', '/compte', jeton)).corps;
+  assert.equal(compte0.scansRestants, 1, 'un scan gratuit par jour');
+  assert.equal(compte0.solde, 0, 'rien d’acheté');
+  assert.equal(compte0.offerts, 0, 'pas de lot sans e-mail');
 
   await t.test('1 scan gratuit : reconnu, enregistré, puis quota', async () => {
     const r = await appel('POST', '/scan', jeton, photo('essai-photo-0001'));
     assert.equal(r.statut, 200, JSON.stringify(r.corps) + journal);
     assert.equal(r.corps.nom, 'Garba');
     assert.deepEqual(r.corps.lignes.map((l) => l.alimentId), ['attieke', 'thon-frit']);
-    assert.deepEqual(r.corps.compte, { premium: null, scansRestants: 0, limite: 1, telephone: null });
+    assert.equal(r.corps.compte.scansRestants, 0);
+    assert.equal(r.corps.compte.solde, 0);
     assert.equal(faux.sql(`select statut from public.scans where user_id = '${id}'`), 'ok');
     assert.equal(JSON.parse(faux.sql(`select usage from public.scans where user_id = '${id}'`)).cost_rodi, 2.4, 'le coût est gardé');
 
@@ -110,32 +114,40 @@ test('parcours complet d’un client : gratuit, quota, code, forfait, correction
     assert.equal(quota.corps.limite, 1);
   });
 
-  await t.test('un code d’activation porte la limite à 10 (code créé comme dans l’éditeur SQL)', async () => {
-    const code = faux.sql(`select creer_codes('mensuel', 30, 1, 'test intégration')`);
+  await t.test('un lot acheté redonne des scans, sans date limite', async () => {
+    const code = faux.sql(`select creer_codes_scans(5, 1, 'test intégration')`);
     assert.match(code, /^CAL-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
     assert.equal((await appel('POST', '/codes', jeton, { code: 'CAL-0000-0000-0000' })).corps.code, 'invalide');
     const ok = await appel('POST', '/codes', jeton, { code: code.toLowerCase() });
     assert.equal(ok.statut, 200, JSON.stringify(ok.corps));
-    assert.equal(ok.corps.compte.premium.plan, 'mensuel');
-    assert.equal(ok.corps.compte.limite, 10);
-    assert.equal(ok.corps.compte.scansRestants, 9, 'le scan déjà fait compte dans les 10');
+    assert.equal(ok.corps.scans, 5, 'le lot acheté');
+    assert.equal(ok.corps.compte.solde, 5);
+    assert.equal(ok.corps.compte.scansRestants, 5, 'le gratuit du jour est déjà consommé');
     const autre = await (await fetch(`http://127.0.0.1:${faux.port}/auth/v1/signup`, { method: 'POST', body: '{}' })).json();
-    const reutilise = await appel('POST', '/codes', autre.access_token, { code });
-    assert.equal(reutilise.statut, 409, 'un code ne sert qu’une fois');
-    assert.equal((await appel('GET', '/compte', autre.access_token)).corps.premium, null, 'l’autre reste gratuit');
+    assert.equal((await appel('POST', '/codes', autre.access_token, { code })).statut, 409, 'un code ne sert qu’une fois');
   });
 
-  await t.test('10 scans par jour avec le forfait, pas un de plus', async () => {
-    for (let i = 2; i <= 10; i++) {
-      const r = await appel('POST', '/scan', jeton, photo(`essai-photo-${String(i).padStart(4, '0')}`));
+  await t.test('les scans du lot se consomment un par un, puis c’est fini', async () => {
+    for (let i = 1; i <= 5; i++) {
+      const r = await appel('POST', '/scan', jeton, photo(`lot-photo-${String(i).padStart(4, '0')}`));
       assert.equal(r.statut, 200, `scan ${i} : ${JSON.stringify(r.corps)}`);
-      // L'anti-rafale (6 par minute) est volontairement large pour ce test : on le contourne en reculant l'horloge des scans déjà faits
       faux.sql(`update public.scans set cree_le = cree_le - interval '2 minutes' where user_id = '${id}'`);
     }
-    const onze = await appel('POST', '/scan', jeton, photo('essai-photo-0011'));
-    assert.equal(onze.statut, 402);
-    assert.equal(onze.corps.limite, 10);
-    assert.equal(onze.corps.premium.plan, 'mensuel');
+    assert.equal(faux.sql(`select solde from public.credits where user_id = '${id}'`), '0', 'solde épuisé');
+    const fini = await appel('POST', '/scan', jeton, photo('lot-photo-0006'));
+    assert.equal(fini.statut, 402);
+    assert.equal(fini.corps.code, 'quota');
+    assert.equal(fini.corps.solde, 0);
+  });
+
+  await t.test('le lot de bienvenue arrive une fois, quand le compte a un e-mail', async () => {
+    faux.emails.set(id, 'awa@example.com');
+    faux.sql(`update auth.users set email = 'awa@example.com' where id = '${id}'`);
+    const r = await appel('GET', '/compte', jeton);
+    assert.equal(r.corps.offerts, 20, 'vingt scans offerts');
+    assert.equal(r.corps.solde, 20);
+    assert.equal((await appel('GET', '/compte', jeton)).corps.offerts, 0, 'une seule fois');
+    assert.equal(faux.sql(`select count(*) from public.bienvenues`), '1', 'l’empreinte de l’adresse est gardée');
   });
 
   await t.test('correction et signalement enregistrés ; pas ceux des autres', async () => {
@@ -155,9 +167,7 @@ test('parcours complet d’un client : gratuit, quota, code, forfait, correction
     assert.equal(faux.sql(`select count(*) from public.signalements where user_id = '${id}'`), '1', 'même signalement le même jour : une seule fois');
   });
 
-  await t.test('sauvegarde en ligne : refusée sans e-mail, puis écriture, relecture, conflit', async () => {
-    assert.equal((await appel('GET', '/sauvegarde', jeton)).statut, 403, 'compte anonyme');
-    faux.emails.set(id, 'awa@example.com');           // l'e-mail vient d'être confirmé
+  await t.test('sauvegarde en ligne : écriture, relecture, conflit', async () => {
     assert.deepEqual((await appel('GET', '/sauvegarde', jeton)).corps, { revision: 0, donnees: null, misAJour: null });
     const w1 = await appel('PUT', '/sauvegarde', jeton, { donnees: { profil: { prenom: 'Awa' }, repas: [{ id: 'r1' }] }, base: 0 });
     assert.equal(w1.statut, 200, JSON.stringify(w1.corps) + journal);
@@ -173,10 +183,10 @@ test('parcours complet d’un client : gratuit, quota, code, forfait, correction
   });
 
   await t.test('suppression du compte : tout part avec lui, y compris le forfait', async () => {
-    assert.equal(faux.sql(`select count(*) from public.abonnements where user_id = '${id}'`), '1');
+    assert.equal(faux.sql(`select count(*) from public.credits where user_id = '${id}'`), '1');
     const r = await appel('DELETE', '/compte', jeton);
     assert.equal(r.statut, 200, JSON.stringify(r.corps) + '\n' + journal);
-    for (const table of ['scans', 'corrections', 'signalements', 'abonnements', 'sauvegardes']) {
+    for (const table of ['scans', 'corrections', 'signalements', 'abonnements', 'sauvegardes', 'credits', 'credits_mouvements']) {
       assert.equal(faux.sql(`select count(*) from public.${table} where user_id = '${id}'`), '0', table);
     }
     assert.equal((await appel('GET', '/compte', jeton)).statut, 401, 'le jeton ne marche plus');

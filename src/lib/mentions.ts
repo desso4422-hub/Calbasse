@@ -62,7 +62,7 @@ export const confidentialite: Section[] = [
   },
   {
     titre: 'Combien de temps',
-    paragraphes: ['Tes scans, corrections, signalements et ta sauvegarde en ligne sont gardés tant que ton compte existe. Quand tu supprimes ton compte, ils sont effacés avec lui.'],
+    paragraphes: ['Tes scans, corrections, signalements et ta sauvegarde en ligne sont gardés tant que ton compte existe. Quand tu supprimes ton compte, ils sont effacés avec lui. Nous gardons seulement une empreinte de ton adresse e-mail, impossible à relire, pour que les scans offerts à l’inscription ne soient donnés qu’une fois par adresse.'],
   },
   {
     titre: 'Tes droits',

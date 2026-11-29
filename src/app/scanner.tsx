@@ -15,7 +15,7 @@ import { garderPhoto } from '../services/photosEnAttente';
 import { ErreurCleVision, ErreurQuota, ErreurReconnaissance, ErreurReseau, reconnaissanceActive, reconnaitreRepas } from '../services/reconnaissance';
 import { nouveauBrouillon, useBrouillon } from '../state/brouillon';
 import { cleJour, heure } from '../lib/nutrition.ts';
-import { creneauPourHeure, estPremium, nouvelId, scansRestants, useStore } from '../state/store';
+import { creneauPourHeure, nouvelId, scansRestants, soldeScans, useStore } from '../state/store';
 import { couleurs, polices } from '../theme';
 
 const COTE = 340;
@@ -32,7 +32,7 @@ export default function Scanner() {
   const [analyse, setAnalyse] = useState(false);
 
   const restants = scansRestants(etat);
-  const premium = estPremium(etat);
+  const solde = soldeScans(etat);
   // Sans serveur, il n'y a ni compte ni quota : seul le crédit du modèle limite les scans.
   const quotaSuivi = serveurConfigure;
 
@@ -175,8 +175,8 @@ export default function Scanner() {
             >
               <Icone nom="appareil" taille={16} couleur={couleurs.sable} />
               <T g={700} taille={13} couleur={couleurs.sable}>
-                {premium || !fonctions.premium
-                  ? `${restants} scan${restants > 1 ? 's' : ''} restant${restants > 1 ? 's' : ''} aujourd'hui`
+                {solde > 0 || !fonctions.premium
+                  ? `${restants} scan${restants > 1 ? 's' : ''} restant${restants > 1 ? 's' : ''}`
                   : `${restants} scan${restants > 1 ? 's' : ''} gratuit${restants > 1 ? 's' : ''} aujourd'hui`}
               </T>
             </Pressable>

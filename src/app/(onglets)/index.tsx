@@ -23,7 +23,7 @@ import {
   zero,
 } from '../../lib/nutrition.ts';
 import { brouillonDepuisRepas, useBrouillon } from '../../state/brouillon';
-import { creneauPourHeure, estPremium, nomsCreneaux, repasDuJour, scansRestants, useStore, type Creneau, type Etat } from '../../state/store';
+import { creneauPourHeure, nomsCreneaux, repasDuJour, scansRestants, soldeScans, useStore, type Creneau, type Etat } from '../../state/store';
 import { couleurs } from '../../theme';
 
 function totalJour(etat: Etat, jour: string) {
@@ -50,7 +50,7 @@ export default function Aujourdhui() {
   const repas = repasDuJour(etat, jour);
   const resteKcal = Math.max(0, cibles.kcal - total.kcal);
   const restants = scansRestants(etat);
-  const premium = estPremium(etat);
+  const solde = soldeScans(etat);
 
   // Prochain créneau principal à remplir (aujourd'hui seulement)
   const pris = new Set([...repas.map((r) => r.creneau), ...(etat.scansEnAttente ?? []).filter((x) => x.jour === jour).map((x) => x.creneau)]);
@@ -77,10 +77,10 @@ export default function Aujourdhui() {
           accessibilityLabel={
             !serveurConfigure
               ? 'Scanner un plat'
-              : premium
-                ? `Premium, ${restants} scans restants`
+              : solde > 0
+                ? `${restants} scans restants`
                 : fonctions.premium
-                  ? `${restants} scans gratuits restants. Passer à Premium`
+                  ? `${restants} scan gratuit aujourd'hui. Prendre des scans`
                   : `${restants} scans restants aujourd'hui`
           }
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: couleurs.terreDouce, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}
@@ -89,11 +89,7 @@ export default function Aujourdhui() {
           <T g={700} taille={12} couleur={couleurs.terreFoncee}>
             {!serveurConfigure
               ? 'Scanner un plat'
-              : premium
-                ? `Premium · ${restants}`
-                : fonctions.premium
-                  ? `${restants} scan${restants > 1 ? 's' : ''} gratuit${restants > 1 ? 's' : ''}`
-                  : `${restants} scan${restants > 1 ? 's' : ''} restant${restants > 1 ? 's' : ''}`}
+              : `${restants} scan${restants > 1 ? 's' : ''}${solde > 0 ? '' : ' gratuit' + (restants > 1 ? 's' : '')}`}
           </T>
         </Pressable>
       </View>

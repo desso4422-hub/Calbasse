@@ -5,8 +5,10 @@
  *
  * Secrets à définir dans Supabase (Edge Functions → Secrets) :
  *   RODIUMAI_API_KEY   ta clé RodiumAI (rd_sk_…)                          obligatoire
- *   SCANS_GRATUITS     scans par jour et par personne, forfait gratuit    1 par défaut
- *   SCANS_PREMIUM      scans par jour et par personne, forfait payant     10 par défaut
+ *   SCANS_GRATUITS     scans offerts chaque jour, sans rien acheter       1 par défaut
+ *   SCANS_BIENVENUE    scans offerts à la création d'un compte e-mail     20 par défaut
+ *   LOTS_SCANS         les lots en vente, en JSON                        30/600, 100/1500, 300/3500
+ *   SCANS_PREMIUM      ancien forfait à durée, pour les codes déjà vendus 10 par défaut
  *   BUDGET_JOUR        scans par jour pour tout le monde (plafond)       300 par défaut
  *   PRIX_MENSUEL       prix du forfait de 30 jours, en FCFA               1500 par défaut
  *   PRIX_ANNUEL        prix du forfait de 365 jours, en FCFA              12000 par défaut
@@ -15,7 +17,7 @@
  * SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement par Supabase.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { creerGestionnaire, type Depots, type Paiement, type Premium, type Reservation } from './core.ts';
+import { creerGestionnaire, type Depots, type EtatScans, type Paiement, type Reservation } from './core.ts';
 import { creerVision } from './rodium.ts';
 
 const env = (nom: string) => Deno.env.get(nom) ?? undefined;
@@ -36,6 +38,8 @@ const config = {
   modele: env('RODIUMAI_MODELE') ?? 'google/gemini-3.1-flash-lite',
   gratuit: entier('SCANS_GRATUITS', 1),
   premium: entier('SCANS_PREMIUM', 10),
+  bienvenue: entier('SCANS_BIENVENUE', 20),
+  lots: JSON.parse(env('LOTS_SCANS') ?? '[{"scans":30,"prix":600},{"scans":100,"prix":1500},{"scans":300,"prix":3500}]') as { scans: number; prix: number }[],
   budget: entier('BUDGET_JOUR', 300),
   parMinute: entier('SCANS_PAR_MINUTE', 6),
   tarifs: {
@@ -75,10 +79,13 @@ const depots: Depots = {
     verifier(await supabase.rpc('echouer_scan', { p_scan: scanId, p_erreur: erreur }));
   },
   async etatCompte(id, gratuit, premium) {
-    return verifier(await supabase.rpc('etat_compte', { p_user: id, p_gratuit: gratuit, p_premium: premium })) as { limite: number; restants: number; premium: Premium };
+    return verifier(await supabase.rpc('etat_compte', { p_user: id, p_gratuit: gratuit, p_premium: premium })) as EtatScans;
+  },
+  async offrirBienvenue(id, scans) {
+    return (verifier(await supabase.rpc('offrir_bienvenue', { p_user: id, p_scans: scans })) as number) ?? 0;
   },
   async utiliserCode(id, code) {
-    return verifier(await supabase.rpc('utiliser_code', { p_user: id, p_code: code })) as { statut: 'ok' | 'invalide' | 'deja_utilise' | 'trop_essais' };
+    return verifier(await supabase.rpc('utiliser_code', { p_user: id, p_code: code })) as { statut: 'ok' | 'invalide' | 'deja_utilise' | 'trop_essais'; scans?: number; solde?: number };
   },
   async creerPaiement(id, plan, montant) {
     return verifier(await supabase.rpc('creer_paiement', { p_user: id, p_plan: plan, p_montant: montant })) as string;

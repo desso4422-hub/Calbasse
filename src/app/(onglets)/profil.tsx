@@ -12,7 +12,7 @@ import { supabaseConfigure } from '../../services/supabase';
 import { ecouterMeta, lireMeta, oublierMeta, type MetaCompte } from '../../services/sauvegarde';
 import { supprimerPhoto } from '../../services/photosEnAttente';
 import { modeReconnaissance } from '../../services/reconnaissance';
-import { estPremium, scansRestants, useStore } from '../../state/store';
+import { scansRestants, soldeScans, useStore } from '../../state/store';
 import { couleurs } from '../../theme';
 
 const nomsObjectifs = { masse: 'Prendre de la masse', perte: 'Perdre du poids', forme: 'Garder la forme' };
@@ -42,7 +42,6 @@ export default function Profil() {
   }, []);
   const p = etat.profil;
   if (!p) return null;
-  const premium = estPremium(etat);
   const aCorriger = etat.clients.filter((c) => c.repas?.statut === 'aCorriger').length;
 
   return (
@@ -83,8 +82,14 @@ export default function Profil() {
         {fonctions.premium ? (
           <Ligne
             icone="appareil"
-            titre={premium ? 'Premium actif' : 'Passer à Premium'}
-            texte={premium ? `${scansRestants(etat)} scans restants aujourd'hui` : `${scansRestants(etat)} scans gratuits restants aujourd'hui`}
+            titre={soldeScans(etat) > 0 ? `${soldeScans(etat)} scans en réserve` : 'Acheter des scans'}
+            texte={
+              etat.serveur?.illimite
+                ? 'Compte sans limite'
+                : soldeScans(etat) > 0
+                  ? `${scansRestants(etat)} utilisables maintenant, sans date limite`
+                  : `${scansRestants(etat)} scan gratuit aujourd'hui. Prends un lot pour continuer.`
+            }
             onPress={() => router.push('/premium')}
           />
         ) : null}

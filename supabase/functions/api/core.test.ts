@@ -33,6 +33,7 @@ type Appels = {
 type Options = {
   limite?: number; statut?: Reservation['statut']; restants?: number; scansDe?: Record<string, string>; premium?: Premium;
   code?: 'ok' | 'invalide' | 'deja_utilise' | 'trop_essais'; paiements?: Record<string, Paiement>;
+  solde?: number;
 };
 
 /** Une fausse base : reproduit les règles du SQL en mémoire (un compte, une limite par jour). */
@@ -53,21 +54,25 @@ function fauxDepots(opts: Options = {}) {
     },
     async reserverScan(...a) {
       appels.reserver.push(a);
-      const limite = opts.limite ?? (opts.premium ? 10 : 1);
+      const solde = opts.solde ?? 0;
+      const limite = opts.limite ?? 1 + solde;
       const statut = opts.statut ?? 'nouveau';
-      return { statut, scan_id: 'scan-1', resultat: { scanId: 'scan-1', ...REPAS }, premium: opts.premium ?? null, limite, restants: opts.restants ?? limite - 1 };
+      return { statut, scan_id: 'scan-1', resultat: { scanId: 'scan-1', ...REPAS }, premium: opts.premium ?? null,
+               illimite: false, solde, gratuitsRestants: Math.max(0, limite - solde), limite, restants: opts.restants ?? limite - 1 };
     },
     async terminerScan(...a) { appels.terminer.push(a); },
     async echouerScan(...a) { appels.echouer.push(a); },
-    async etatCompte(_id, gratuit, premium) {
-      const limite = opts.limite ?? (opts.premium ? premium : gratuit);
-      return { limite, restants: opts.restants ?? limite, premium: opts.premium ?? null };
+    async etatCompte(_id, gratuit) {
+      const solde = opts.solde ?? 0;
+      const limite = opts.limite ?? gratuit + solde;
+      return { limite, restants: opts.restants ?? limite, premium: opts.premium ?? null, illimite: false, solde, gratuitsRestants: Math.max(0, limite - solde) };
     },
+    async offrirBienvenue() { return 0; },
     async utiliserCode(...a) {
       appels.codes.push(a);
       const statut = opts.code ?? 'ok';
-      if (statut === 'ok') opts.premium = { plan: 'mensuel', jusquau: '2026-12-23' };
-      return { statut };
+      if (statut === 'ok') opts.solde = (opts.solde ?? 0) + 100;
+      return { statut, scans: 100, solde: opts.solde ?? 100 };
     },
     async creerPaiement(...a) { appels.paiementsCrees.push(a); const id = 'CAL0000000000000001'; paiements[id] = { id, user_id: 'u1', plan: a[1], montant: a[2], statut: 'en_attente' }; return id; },
     async lirePaiement(id) { return paiements[id] ?? null; },
@@ -86,6 +91,8 @@ const config = {
   premium: 10,
   budget: 300,
   parMinute: 6,
+  bienvenue: 20,
+  lots: [{ scans: 30, prix: 600 }, { scans: 100, prix: 1500 }, { scans: 300, prix: 3500 }],
   tarifs: { mensuel: { montant: 1500, jours: 30 }, annuel: { montant: 12000, jours: 365 } },
   cinetpay: null as ConfigCinetPay | null,
 };
@@ -128,14 +135,29 @@ test('les chemins /api/… et /functions/v1/api/… mènent aux mêmes routes', 
   }
 });
 
-test('compte : forfait gratuit, 1 scan par jour', async () => {
+test('compte : sans rien acheter, 1 scan par jour', async () => {
   const r = await appli().appeler('GET', '/compte');
-  assert.deepEqual(await r.json(), { premium: null, scansRestants: 1, limite: 1, telephone: null });
+  assert.deepEqual(await r.json(), { premium: null, illimite: false, solde: 0, gratuitsRestants: 1, scansRestants: 1, limite: 1, telephone: null, offerts: 0 });
 });
 
-test('compte : forfait payant, 10 scans par jour, au format attendu par l’app', async () => {
-  const r = await appli({ restants: 7, premium: { plan: 'mensuel', jusquau: '2026-12-23' } }).appeler('GET', '/compte');
-  assert.deepEqual(await r.json(), { premium: { plan: 'mensuel', jusquau: '2026-12-23' }, scansRestants: 7, limite: 10, telephone: null });
+test('compte : avec un lot acheté, le solde s’ajoute au scan du jour', async () => {
+  const r = await appli({ solde: 100 }).appeler('GET', '/compte');
+  const j = await r.json();
+  assert.equal(j.solde, 100);
+  assert.equal(j.limite, 101);
+  assert.equal(j.scansRestants, 101);
+});
+
+test('compte : le lot de bienvenue part à la première ouverture d’un compte avec e-mail', async () => {
+  const { depots } = fauxDepots();
+  let donnes = 0;
+  const gerer = creerGestionnaire({ depots: { ...depots, offrirBienvenue: async (_id, n) => (donnes = n) }, vision: visionOk, config });
+  const appeler = (jeton: string) => gerer(new Request('https://x.co/compte', { headers: { Authorization: `Bearer ${jeton}` } }));
+  await appeler('jeton-valide');
+  assert.equal(donnes, 0, 'compte anonyme : rien');
+  const r = await appeler('jeton-email');
+  assert.equal(donnes, 20, 'compte avec e-mail : 20 scans');
+  assert.equal((await r.json()).offerts, 20);
 });
 
 test('scan : la clé de la photo, la limite et le budget sont transmis ; le résultat revient avec le compte', async () => {
@@ -145,8 +167,8 @@ test('scan : la clé de la photo, la limite et le budget sont transmis ; le rés
   const j = await r.json();
   assert.equal(j.scanId, 'scan-1');
   assert.equal(j.nom, 'Garba');
-  assert.deepEqual(j.compte, { premium: null, scansRestants: 0, limite: 1, telephone: null });
-  assert.deepEqual(appels.reserver[0], ['u1', 'photo-0001', 1, 10, 300, 6], 'la base reçoit les deux limites et choisit selon le forfait');
+  assert.deepEqual(j.compte, { premium: null, illimite: false, solde: 0, gratuitsRestants: 1, scansRestants: 0, limite: 1, telephone: null });
+  assert.deepEqual(appels.reserver[0], ['u1', 'photo-0001', 1, 10, 300, 6], 'la base reçoit les limites et le plafond');
   const t = appels.terminer[0] as [string, { compte: boolean; modele: string; resultat: { scanId: string } }];
   assert.equal(t[0], 'scan-1');
   assert.equal(t[1].compte, true);
@@ -319,12 +341,14 @@ test('santé : l’app y lit les tarifs et les limites, et si le paiement en lig
   assert.equal(avec.paiement, true);
 });
 
-test('code d’activation : le forfait est activé et le compte renvoyé', async () => {
+test('code d’activation : les scans du lot arrivent sur le solde', async () => {
   const { appeler, appels } = appli();
   const r = await appeler('POST', '/codes', { code: 'CAL-1A2B-3C4D-5E6F' });
   assert.equal(r.status, 200);
   const j = await r.json();
-  assert.deepEqual(j.compte, { premium: { plan: 'mensuel', jusquau: '2026-12-23' }, scansRestants: 10, limite: 10, telephone: null });
+  assert.equal(j.scans, 100, 'le lot acheté');
+  assert.equal(j.compte.solde, 100);
+  assert.equal(j.compte.scansRestants, 101, 'le scan du jour s’ajoute au solde');
   assert.deepEqual(appels.codes[0], ['u1', 'CAL-1A2B-3C4D-5E6F']);
 });
 

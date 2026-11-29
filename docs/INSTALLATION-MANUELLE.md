@@ -10,7 +10,8 @@ Les fichiers sont dans le dossier `supabase/installation/`, à utiliser **dans l
 | `1-base-de-donnees.sql` | SQL Editor | tables et règles (1 scan gratuit/jour, 10 avec le forfait…) |
 | `2-sauvegarde-des-donnees.sql` | SQL Editor | sauvegarde en ligne du profil et des repas (compte avec e-mail) |
 | `3-comptes-illimites.sql` | SQL Editor | comptes sans limite de scans (le tien, une démonstration) |
-| `4-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse |
+| `4-scans-achetes.sql` | SQL Editor | les scans s'achètent par lots, sans date limite |
+| `5-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse |
 
 Si tu as déjà fait les étapes 1 à 3 d'une version précédente, ne refais que ce qui est nouveau (voir « Mise à jour »).
 
@@ -29,7 +30,7 @@ Chaque téléphone reçoit un identifiant secret anonyme : c'est lui qui permet 
 ## Étape 3 : le serveur (fonction `api`)
 
 1. **Edge Functions** → la fonction `api` (ou **Deploy a new function → Via Editor** si elle n'existe pas ; nom exact : `api`).
-2. Efface tout le code, colle le contenu de `4-fonction-api.ts`, clique **Deploy**.
+2. Efface tout le code, colle le contenu de `5-fonction-api.ts`, clique **Deploy**.
 3. « Verify JWT » : laisse-le désactivé si Supabase te le permet (le contrôle de ton projet te dira si ça bloque).
 
 ## Étape 4 : ta clé RodiumAI
@@ -78,22 +79,34 @@ Ne m'envoie jamais la clé « secret » ni `service_role`. Je lance alors `npm r
 
 ## Mise à jour (tu as déjà installé une version précédente)
 
-Colle seulement les fichiers nouveaux dans l'ordre des numéros, puis remplace le code de la fonction `api` par `4-fonction-api.ts` et clique Deploy.
+Colle seulement les fichiers nouveaux dans l'ordre des numéros, puis remplace le code de la fonction `api` par `5-fonction-api.ts` et clique Deploy.
 
 ## Si ça ne marche pas
 
 Écris-moi le message d'erreur exact (ou une capture). Les journaux : Edge Functions → `api` → **Logs**.
 
-## Générer des codes d'activation (pour vendre le forfait)
+## Générer des codes pour vendre des scans
 
 Dans **SQL Editor** :
 
 ```sql
-select * from creer_codes('mensuel', 30, 5);   -- 5 codes valables 30 jours
-select * from creer_codes('annuel', 365, 1);   -- 1 code valable 365 jours
+select * from creer_codes_scans(30, 5);    -- 5 codes de 30 scans
+select * from creer_codes_scans(100, 10);  -- 10 codes de 100 scans
+select * from creer_codes_scans(300, 3);   -- 3 codes de 300 scans
 ```
 
-Envoie le code au client par WhatsApp après son paiement Mobile Money. Il le saisit dans l'app (écran Premium).
+Envoie le code au client par WhatsApp après son paiement Mobile Money. Il le saisit dans l'app, et ses
+scans arrivent tout de suite. Un code ne sert qu'une fois.
+
+Pour offrir des scans à quelqu'un, sans code :
+
+```sql
+select offrir_scans('son@email.com', 50);
+```
+
+Les prix et les lots se règlent avec le secret `LOTS_SCANS` :
+`[{"scans":30,"prix":600},{"scans":100,"prix":1500},{"scans":300,"prix":3500}]`.
+Le lot offert à l'inscription se règle avec `SCANS_BIENVENUE` (20 par défaut).
 
 ## Se donner un compte sans limite (pour tester)
 

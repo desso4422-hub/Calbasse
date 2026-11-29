@@ -32,13 +32,20 @@ export type Plan = 'mensuel' | 'annuel';
 /** Forfait payant en cours : { plan, jusquau: 'AAAA-MM-JJ' } ; null = forfait gratuit */
 export type Premium = { plan: Plan; jusquau: string } | null;
 
-export type Reservation = {
+/** Scans utilisables : ceux du jour (gratuits) plus le solde acheté ou offert */
+export type EtatScans = {
+  premium: Premium;
+  illimite: boolean;
+  solde: number;
+  gratuitsRestants: number;
+  limite: number;
+  restants: number;
+};
+
+export type Reservation = EtatScans & {
   statut: 'nouveau' | 'deja' | 'en_cours' | 'quota' | 'trop_vite' | 'budget';
   scan_id?: string;
   resultat?: Record<string, unknown>;
-  premium: Premium;
-  limite: number;
-  restants: number;
 };
 
 export type Paiement = { id: string; user_id: string; plan: Plan; montant: number; statut: 'en_attente' | 'accepte' | 'refuse' };
@@ -52,8 +59,10 @@ export type Depots = {
   reserverScan(id: string, cle: string, gratuit: number, premium: number, budget: number, parMinute: number): Promise<Reservation>;
   terminerScan(scanId: string, p: { resultat: unknown; modele: string; dureeMs: number; usage: unknown; compte: boolean }): Promise<void>;
   echouerScan(scanId: string, erreur: string): Promise<void>;
-  etatCompte(id: string, gratuit: number, premium: number): Promise<{ limite: number; restants: number; premium: Premium }>;
-  utiliserCode(id: string, code: string): Promise<{ statut: 'ok' | 'invalide' | 'deja_utilise' | 'trop_essais' }>;
+  etatCompte(id: string, gratuit: number, premium: number): Promise<EtatScans>;
+  /** Donne une fois le lot de bienvenue si le compte a un e-mail ; renvoie les scans ajoutés */
+  offrirBienvenue(id: string, scans: number): Promise<number>;
+  utiliserCode(id: string, code: string): Promise<{ statut: 'ok' | 'invalide' | 'deja_utilise' | 'trop_essais'; scans?: number; solde?: number }>;
   creerPaiement(id: string, plan: Plan, montant: number): Promise<string>;
   lirePaiement(transactionId: string): Promise<Paiement | null>;
   /** Active le forfait (une seule fois, même si elle est appelée deux fois) */
@@ -67,10 +76,14 @@ export type Depots = {
 
 export type Config = {
   modele: string;
-  /** Scans par jour et par personne, forfait gratuit */
+  /** Scans offerts chaque jour, sans rien acheter */
   gratuit: number;
-  /** Scans par jour et par personne, forfait payant */
+  /** Ancien forfait à durée : conservé pour les codes déjà vendus */
   premium: number;
+  /** Scans offerts une fois, à la création d'un compte avec e-mail */
+  bienvenue: number;
+  /** Les lots en vente, du plus petit au plus grand */
+  lots: { scans: number; prix: number }[];
   /** Scans par jour pour tout le monde : plafond de dépense */
   budget: number;
   /** Scans par minute et par personne */
@@ -97,7 +110,15 @@ function repondre(statut: number, corps: unknown): Response {
   });
 }
 
-const compteDe = (restants: number, limite: number, premium: Premium) => ({ premium, scansRestants: restants, limite, telephone: null });
+const compteDe = (e: EtatScans) => ({
+  premium: e.premium,
+  illimite: e.illimite,
+  solde: e.solde,
+  gratuitsRestants: e.gratuitsRestants,
+  scansRestants: e.restants,
+  limite: e.limite,
+  telephone: null,
+});
 const PLANS: Plan[] = ['mensuel', 'annuel'];
 
 async function lireCorps(req: Request): Promise<Record<string, unknown> | null> {
@@ -143,7 +164,16 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
     const methode = req.method;
 
     if (methode === 'GET' && chemin === '/sante') {
-      return repondre(200, { ok: true, modele: config.modele, paiement: !!config.cinetpay, tarifs: config.tarifs, scansGratuits: config.gratuit, scansPremium: config.premium });
+      return repondre(200, {
+        ok: true,
+        modele: config.modele,
+        paiement: !!config.cinetpay,
+        lots: config.lots,
+        scansOfferts: config.bienvenue,
+        scansGratuits: config.gratuit,
+        tarifs: config.tarifs,
+        scansPremium: config.premium,
+      });
     }
 
     // Appelés par CinetPay, sans connexion
@@ -170,8 +200,10 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
 
     try {
       if (methode === 'GET' && chemin === '/compte') {
+        // Le lot de bienvenue part à la première ouverture qui suit la confirmation de l'e-mail
+        const offerts = utilisateur.email ? await depots.offrirBienvenue(utilisateur.id, config.bienvenue).catch(() => 0) : 0;
         const e = await depots.etatCompte(utilisateur.id, config.gratuit, config.premium);
-        return repondre(200, compteDe(e.restants, e.limite, e.premium));
+        return repondre(200, { ...compteDe(e), offerts });
       }
 
       if (methode === 'POST' && chemin === '/scan') return await scanner(utilisateur.id, req);
@@ -215,7 +247,7 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
         if (r.statut === 'deja_utilise') return repondre(409, { erreur: 'Ce code a déjà été utilisé.', code: 'deja_utilise' });
         if (r.statut === 'trop_essais') return repondre(429, { erreur: 'Trop d’essais. Réessaie dans une heure ou écris-nous.', code: 'trop_essais' });
         const e = await depots.etatCompte(utilisateur.id, config.gratuit, config.premium);
-        return repondre(200, { ok: true, compte: compteDe(e.restants, e.limite, e.premium) });
+        return repondre(200, { ok: true, scans: r.scans ?? 0, compte: compteDe(e) });
       }
 
       if (methode === 'POST' && chemin === '/paiements') {
@@ -240,7 +272,7 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
         if (!p || p.user_id !== utilisateur.id) return repondre(404, { erreur: 'Paiement introuvable.' });
         const statut = await confirmerPaiement(p.id).catch(() => p.statut);
         const e = await depots.etatCompte(utilisateur.id, config.gratuit, config.premium);
-        return repondre(200, { statut, compte: compteDe(e.restants, e.limite, e.premium) });
+        return repondre(200, { statut, compte: compteDe(e) });
       }
 
       if (methode === 'DELETE' && chemin === '/compte') {
@@ -269,11 +301,11 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
     const r = await depots.reserverScan(id, cle, config.gratuit, config.premium, config.budget, config.parMinute);
     switch (r.statut) {
       case 'deja':
-        return repondre(200, { ...r.resultat, compte: compteDe(r.restants, r.limite, r.premium) });
+        return repondre(200, { ...r.resultat, compte: compteDe(r) });
       case 'en_cours':
         return repondre(503, { erreur: 'Analyse déjà en cours, réessaie dans un instant.', code: 'en_cours' });
       case 'quota':
-        return repondre(402, { erreur: 'Tu as utilisé tous tes scans du jour.', code: 'quota', ...compteDe(0, r.limite, r.premium) });
+        return repondre(402, { erreur: 'Tu n’as plus de scans. Prends un lot pour continuer.', code: 'quota', ...compteDe({ ...r, restants: 0 }) });
       case 'trop_vite':
         return repondre(429, { erreur: 'Doucement : réessaie dans une minute.', code: 'trop_vite' });
       case 'budget':
@@ -298,7 +330,7 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
     await depots.terminerScan(scanId, { resultat: reponse, modele, dureeMs: Date.now() - debut, usage, compte: resultat.estUnRepas }).catch((e) => {
       console.error('Résultat non enregistré :', e);
     });
-    return repondre(200, { ...reponse, compte: compteDe(restants, r.limite, r.premium) });
+    return repondre(200, { ...reponse, compte: compteDe({ ...r, restants }) });
   }
 }
 

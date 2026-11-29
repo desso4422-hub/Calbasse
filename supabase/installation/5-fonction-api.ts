@@ -1558,7 +1558,15 @@ function repondre(statut, corps) {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS }
   });
 }
-var compteDe = (restants, limite, premium) => ({ premium, scansRestants: restants, limite, telephone: null });
+var compteDe = (e) => ({
+  premium: e.premium,
+  illimite: e.illimite,
+  solde: e.solde,
+  gratuitsRestants: e.gratuitsRestants,
+  scansRestants: e.restants,
+  limite: e.limite,
+  telephone: null
+});
 var PLANS = ["mensuel", "annuel"];
 async function lireCorps(req) {
   if (Number(req.headers.get("content-length") ?? 0) > TAILLE_MAX_CORPS) return null;
@@ -1597,7 +1605,16 @@ function creerGestionnaire(d) {
     const chemin = new URL(req.url).pathname.replace(/^\/(functions\/v1\/)?api(?=\/|$)/, "").replace(/\/+$/, "") || "/";
     const methode = req.method;
     if (methode === "GET" && chemin === "/sante") {
-      return repondre(200, { ok: true, modele: config2.modele, paiement: !!config2.cinetpay, tarifs: config2.tarifs, scansGratuits: config2.gratuit, scansPremium: config2.premium });
+      return repondre(200, {
+        ok: true,
+        modele: config2.modele,
+        paiement: !!config2.cinetpay,
+        lots: config2.lots,
+        scansOfferts: config2.bienvenue,
+        scansGratuits: config2.gratuit,
+        tarifs: config2.tarifs,
+        scansPremium: config2.premium
+      });
     }
     if (chemin === "/cinetpay/retour") {
       return new Response(null, { status: 302, headers: { Location: "calbasse://premium", ...CORS } });
@@ -1620,8 +1637,9 @@ function creerGestionnaire(d) {
     if (!utilisateur) return repondre(401, { erreur: "Session expir\xE9e." });
     try {
       if (methode === "GET" && chemin === "/compte") {
+        const offerts = utilisateur.email ? await depots2.offrirBienvenue(utilisateur.id, config2.bienvenue).catch(() => 0) : 0;
         const e = await depots2.etatCompte(utilisateur.id, config2.gratuit, config2.premium);
-        return repondre(200, compteDe(e.restants, e.limite, e.premium));
+        return repondre(200, { ...compteDe(e), offerts });
       }
       if (methode === "POST" && chemin === "/scan") return await scanner(utilisateur.id, req);
       if (chemin === "/sauvegarde" && (methode === "GET" || methode === "PUT")) {
@@ -1659,7 +1677,7 @@ function creerGestionnaire(d) {
         if (r.statut === "deja_utilise") return repondre(409, { erreur: "Ce code a d\xE9j\xE0 \xE9t\xE9 utilis\xE9.", code: "deja_utilise" });
         if (r.statut === "trop_essais") return repondre(429, { erreur: "Trop d\u2019essais. R\xE9essaie dans une heure ou \xE9cris-nous.", code: "trop_essais" });
         const e = await depots2.etatCompte(utilisateur.id, config2.gratuit, config2.premium);
-        return repondre(200, { ok: true, compte: compteDe(e.restants, e.limite, e.premium) });
+        return repondre(200, { ok: true, scans: r.scans ?? 0, compte: compteDe(e) });
       }
       if (methode === "POST" && chemin === "/paiements") {
         if (!config2.cinetpay) return repondre(503, { erreur: "Le paiement en ligne n'est pas encore disponible. Utilise un code d'activation.", code: "paiement_indisponible" });
@@ -1683,7 +1701,7 @@ function creerGestionnaire(d) {
         if (!p || p.user_id !== utilisateur.id) return repondre(404, { erreur: "Paiement introuvable." });
         const statut = await confirmerPaiement(p.id).catch(() => p.statut);
         const e = await depots2.etatCompte(utilisateur.id, config2.gratuit, config2.premium);
-        return repondre(200, { statut, compte: compteDe(e.restants, e.limite, e.premium) });
+        return repondre(200, { statut, compte: compteDe(e) });
       }
       if (methode === "DELETE" && chemin === "/compte") {
         await depots2.supprimerCompte(utilisateur.id);
@@ -1707,11 +1725,11 @@ function creerGestionnaire(d) {
     const r = await depots2.reserverScan(id, cle, config2.gratuit, config2.premium, config2.budget, config2.parMinute);
     switch (r.statut) {
       case "deja":
-        return repondre(200, { ...r.resultat, compte: compteDe(r.restants, r.limite, r.premium) });
+        return repondre(200, { ...r.resultat, compte: compteDe(r) });
       case "en_cours":
         return repondre(503, { erreur: "Analyse d\xE9j\xE0 en cours, r\xE9essaie dans un instant.", code: "en_cours" });
       case "quota":
-        return repondre(402, { erreur: "Tu as utilis\xE9 tous tes scans du jour.", code: "quota", ...compteDe(0, r.limite, r.premium) });
+        return repondre(402, { erreur: "Tu n\u2019as plus de scans. Prends un lot pour continuer.", code: "quota", ...compteDe({ ...r, restants: 0 }) });
       case "trop_vite":
         return repondre(429, { erreur: "Doucement : r\xE9essaie dans une minute.", code: "trop_vite" });
       case "budget":
@@ -1734,7 +1752,7 @@ function creerGestionnaire(d) {
     await depots2.terminerScan(scanId, { resultat: reponse, modele, dureeMs: Date.now() - debut, usage, compte: resultat.estUnRepas }).catch((e) => {
       console.error("R\xE9sultat non enregistr\xE9 :", e);
     });
-    return repondre(200, { ...reponse, compte: compteDe(restants, r.limite, r.premium) });
+    return repondre(200, { ...reponse, compte: compteDe({ ...r, restants }) });
   }
 }
 function erreurVision(e) {
@@ -1767,6 +1785,8 @@ var config = {
   modele: env("RODIUMAI_MODELE") ?? "google/gemini-3.1-flash-lite",
   gratuit: entier("SCANS_GRATUITS", 1),
   premium: entier("SCANS_PREMIUM", 10),
+  bienvenue: entier("SCANS_BIENVENUE", 20),
+  lots: JSON.parse(env("LOTS_SCANS") ?? '[{"scans":30,"prix":600},{"scans":100,"prix":1500},{"scans":300,"prix":3500}]'),
   budget: entier("BUDGET_JOUR", 300),
   parMinute: entier("SCANS_PAR_MINUTE", 6),
   tarifs: {
@@ -1801,6 +1821,9 @@ var depots = {
   },
   async etatCompte(id, gratuit, premium) {
     return verifier(await supabase.rpc("etat_compte", { p_user: id, p_gratuit: gratuit, p_premium: premium }));
+  },
+  async offrirBienvenue(id, scans) {
+    return verifier(await supabase.rpc("offrir_bienvenue", { p_user: id, p_scans: scans })) ?? 0;
   },
   async utiliserCode(id, code) {
     return verifier(await supabase.rpc("utiliser_code", { p_user: id, p_code: code }));
