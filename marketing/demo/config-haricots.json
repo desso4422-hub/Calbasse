@@ -11,9 +11,9 @@
   ],
   "t_camera": 11.5,
   "t_resultat": 17.1,
-  "duree_cadrage": 1.0,
-  "duree_envoi": 0.9,
-  "duree_resultat": 2.5,
+  "duree_cadrage": 0.8,
+  "duree_envoi": 0.7,
+  "duree_resultat": 3.2,
   "t_final": 20.0,
   "duree_finale": 3.0,
   "textes": [
@@ -24,12 +24,12 @@
     },
     {
       "de": 2.9,
-      "a": 5.8,
+      "a": 5.3,
       "texte": "Prends juste la photo"
     },
     {
-      "de": 5.8,
-      "a": 7.6,
+      "de": 5.3,
+      "a": 7.0,
       "texte": "Calbasse te dit tout",
       "bas": true
     }
@@ -38,12 +38,13 @@
   "duree_zoom": 1.3,
   "ralenti": 0.65,
   "t_ouverture": 1.3,
-  "duree_ouverture": 1.1,
-  "vitesse_ouverture": 0.7,
+  "duree_ouverture": 0.9,
+  "vitesse_ouverture": 0.9,
   "tremblement": {
     "amplitude": 38,
     "rotation": 0.15,
     "secousses": 4,
     "graine": 67
-  }
+  },
+  "vitesse_resultat": 2.0
 }

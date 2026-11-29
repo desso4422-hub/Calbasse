@@ -102,8 +102,9 @@ def construire_ecran(cfg, tmp):
         images.append(ecran_envoi(img, rect, (i * 14) % 360))
 
     n = int(cfg["duree_resultat"] * FPS)
+    vit = cfg.get("vitesse_resultat", 1.0)               # > 1 : on accélère le défilement de la page
     for i in range(n):                                   # 3. le résultat, tel que l'app l'affiche
-        images.append(image_a(cfg["t_resultat"] + i / FPS))
+        images.append(image_a(cfg["t_resultat"] + i * vit / FPS))
 
     return images
 
