@@ -13,7 +13,7 @@
   "t_resultat": 17.1,
   "duree_cadrage": 0.8,
   "duree_envoi": 0.7,
-  "duree_resultat": 3.2,
+  "duree_resultat": 2.9,
   "t_final": 20.0,
   "duree_finale": 3.0,
   "textes": [
@@ -46,5 +46,7 @@
     "secousses": 4,
     "graine": 67
   },
-  "vitesse_resultat": 2.0
+  "vitesse_resultat": 1.6,
+  "duree_arret": 0.4,
+  "t_defilement": 21.2
 }

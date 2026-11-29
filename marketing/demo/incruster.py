@@ -103,8 +103,14 @@ def construire_ecran(cfg, tmp):
 
     n = int(cfg["duree_resultat"] * FPS)
     vit = cfg.get("vitesse_resultat", 1.0)               # > 1 : on accélère le défilement de la page
+    t_def = cfg.get("t_defilement")                      # instant où le doigt commence à faire défiler
+    arret = int(cfg.get("duree_arret", 0.0) * FPS)       # temps d'arrêt sur le résultat qui vient d'arriver
     for i in range(n):                                   # 3. le résultat, tel que l'app l'affiche
-        images.append(image_a(cfg["t_resultat"] + i * vit / FPS))
+        if t_def is None or i < arret:
+            t = cfg["t_resultat"] + i * vit / FPS
+        else:                                            # on saute le temps mort avant le défilement
+            t = t_def + (i - arret) * vit / FPS
+        images.append(image_a(t))
 
     return images
 
