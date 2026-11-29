@@ -1,0 +1,26 @@
+{
+  "flow": "flow-alloco.mp4",
+  "enregistrement": "ecran-alloco.mp4",
+  "photo": "plat-alloco.jpg",
+  "sortie": "demo-alloco.mp4",
+  "apercu": [65, 320, 1014, 1265],
+  "t_camera": 15.8,
+  "t_resultat": 20.4,
+  "duree_cadrage": 0.6,
+  "duree_envoi": 0.6,
+  "duree_resultat": 2.5,
+  "t_final": 23.0,
+  "duree_finale": 3.0,
+  "textes": [
+    { "de": 0.0, "a": 4.5, "texte": "Tu ne sais pas ce qu'il y a dans ton assiette ?" },
+    { "de": 4.5, "a": 6.5, "texte": "Prends juste la photo" },
+    { "de": 6.5, "a": 7.9, "texte": "Calbasse te dit tout", "bas": true }
+  ],
+  "zoom_final": 1.7,
+  "duree_zoom": 1.3,
+  "ralenti": 0.55,
+  "t_ouverture": 1.2,
+  "duree_ouverture": 0.8,
+  "vitesse_ouverture": 1.1,
+  "tremblement": { "amplitude": 38, "rotation": 0.15, "secousses": 4, "graine": 41 }
+}
