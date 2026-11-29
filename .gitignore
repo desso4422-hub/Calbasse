@@ -61,3 +61,6 @@ marketing/demo/*.jpg
 marketing/demo/*.png
 marketing/demo/ecran-*.mp4
 marketing/demo/flow-*.mp4
+
+# Témoignages : rushs Flow et exports non versionnés
+marketing/temoignages/*.mp4

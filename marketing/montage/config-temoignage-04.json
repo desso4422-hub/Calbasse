@@ -1,0 +1,29 @@
+{
+  "sortie": "../temoignages/temoignage-04.mp4",
+  "police_dossier": "police",
+  "temp": "/tmp/claude-0/-home-user-Calbasse/f8ce0a80-532c-5a90-811b-6edf5f24d622/scratchpad/tmo04",
+  "cadence_syllabes_par_s": 6.0,
+  "vitesse_min": 0.9,
+  "vitesse_max": 1.5,
+  "vitesse_pause": 1.8,
+  "cible_morceau_lufs": -21.0,
+  "crf": 20,
+  "sons": true,
+  "vitesse_par_avatar": true,
+  "clips": [
+    {
+      "ugc": 1,
+      "fichier": "../temoignages/p04.mp4",
+      "debut": 0.0,
+      "fin": 7.93,
+      "texte": "Tu manges normalement et rien ne part ? Calbasse m'a montré l'huile que je ne comptais jamais dans mon piron. Ma ceinture a reculé."
+    },
+    {
+      "ugc": 2,
+      "fichier": "../temoignages/cta.mp4",
+      "debut": 0.0,
+      "fin": 7.93,
+      "texte": "Arrête de deviner ce que tu manges. Écris-nous sur WhatsApp, le bouton est juste en bas. On t'installe Calbasse, et ce soir tu sauras."
+    }
+  ]
+}
