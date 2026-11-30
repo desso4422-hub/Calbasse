@@ -16,6 +16,8 @@ export const couleurs = {
   piste: '#F0E1C6', // fond des jauges
   blanc: '#FFFFFF',
   peche: '#FFC9A6', // accent sur fond encre
+  alerte: '#C0341A', // champ mal rempli
+  alerteDouce: '#FDE8E2',
   sableClair: '#E9D3BA',
   // Écrans sombres (scanner)
   nuit: '#1E120B',

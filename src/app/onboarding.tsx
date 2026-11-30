@@ -25,6 +25,45 @@ const activites: { id: Activite; titre: string; texte: string }[] = [
   { id: 'tresActif', titre: 'Très actif', texte: 'Sport presque tous les jours' },
 ];
 
+/** « 1,75 » et « 1.75 » comptent pareil ; une saisie vide donne NaN, pas 0. */
+function nombre(v: string) {
+  const t = v.replace(',', '.').trim();
+  return t === '' ? NaN : Number(t);
+}
+
+/** Une taille écrite en mètres (1,75) : la valeur en centimètres, sinon null. */
+function enCentimetres(taille: string) {
+  const t = nombre(taille);
+  if (!(t >= 1 && t <= 2.5)) return null;
+  return Math.round(t * 100);
+}
+
+/** Ce qui cloche dans chaque champ, dit simplement, avec la façon de corriger. */
+function controler(age: string, poids: string, taille: string) {
+  const a = nombre(age);
+  const p = nombre(poids);
+  const t = nombre(taille);
+  const e: { age?: string; poids?: string; taille?: string } = {};
+
+  if (age.trim() === '') e.age = 'Mets ton âge, en années.';
+  else if (!Number.isFinite(a)) e.age = 'Écris ton âge en chiffres, par exemple 25.';
+  else if (a < 13) e.age = 'Calbasse est fait pour 13 ans et plus.';
+  else if (a > 100) e.age = 'Vérifie ton âge : on attend un nombre entre 13 et 100.';
+
+  if (poids.trim() === '') e.poids = 'Mets ton poids, en kilos.';
+  else if (!Number.isFinite(p)) e.poids = 'Écris ton poids en chiffres, par exemple 70.';
+  else if (p < 30) e.poids = 'Le poids se met en kilos, pas en grammes : 70 pour 70 kg.';
+  else if (p > 250) e.poids = 'Vérifie ton poids : on attend un nombre entre 30 et 250 kg.';
+
+  if (taille.trim() === '') e.taille = 'Mets ta taille, en centimètres.';
+  else if (!Number.isFinite(t)) e.taille = 'Écris ta taille en chiffres, par exemple 175.';
+  else if (enCentimetres(taille)) e.taille = `La taille se met en centimètres, pas en mètres : écris ${enCentimetres(taille)} au lieu de ${taille.trim()}.`;
+  else if (t < 120) e.taille = 'La taille se met en centimètres : 175 pour 1 m 75.';
+  else if (t > 230) e.taille = 'Vérifie ta taille : on attend un nombre entre 120 et 230 cm.';
+
+  return e;
+}
+
 export default function Onboarding() {
   const { etat, dispatch } = useStore();
   const existant = etat.profil;
@@ -36,14 +75,35 @@ export default function Onboarding() {
   const [poids, setPoids] = useState(existant ? String(existant.mesures.poidsKg) : '');
   const [taille, setTaille] = useState(existant ? String(existant.mesures.tailleCm) : '');
   const [activite, setActivite] = useState<Activite>(existant?.mesures.activite ?? 'leger');
+  // Un champ n'affiche son erreur qu'une fois quitté, ou dès qu'on a essayé de continuer :
+  // on ne souligne pas en rouge un champ que la personne est en train de remplir.
+  const [quittes, setQuittes] = useState<Record<string, boolean>>({});
+  const [verifier, setVerifier] = useState(false);
+
+  const erreurs = useMemo(() => controler(age, poids, taille), [age, poids, taille]);
+  const premiereErreur = (['age', 'poids', 'taille'] as const).find((c) => erreurs[c]);
 
   const mesures: Mesures | null = useMemo(() => {
-    const a = Number(age.replace(',', '.'));
-    const p = Number(poids.replace(',', '.'));
-    const t = Number(taille.replace(',', '.'));
-    if (!(a >= 13 && a <= 100 && p >= 30 && p <= 250 && t >= 120 && t <= 230)) return null;
-    return { sexe, age: a, poidsKg: p, tailleCm: t, activite, objectif };
-  }, [age, poids, taille, sexe, activite, objectif]);
+    if (erreurs.age || erreurs.poids || erreurs.taille) return null;
+    return {
+      sexe,
+      age: nombre(age),
+      poidsKg: nombre(poids),
+      tailleCm: nombre(taille),
+      activite,
+      objectif,
+    };
+  }, [age, poids, taille, sexe, activite, objectif, erreurs]);
+
+  /** Étape 2 : on avance si tout est bon, sinon on montre ce qui cloche. */
+  const continuerEtape2 = () => {
+    if (mesures) {
+      setVerifier(false);
+      setEtape(3);
+    } else {
+      setVerifier(true);
+    }
+  };
 
   const cibles = mesures ? calculerCibles(mesures) : null;
 
@@ -66,7 +126,20 @@ export default function Onboarding() {
         ) : null}
       </>
     ) : etape === 2 ? (
-      <Bouton titre="Voir mes objectifs" onPress={() => setEtape(3)} desactive={!mesures} />
+      <>
+        {verifier && premiereErreur ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: couleurs.alerteDouce, borderRadius: 14, padding: 12 }}
+          >
+            <Icone nom="info" taille={18} couleur={couleurs.alerte} />
+            <T g={600} taille={13} couleur={couleurs.alerte} interligne={1.4} style={{ flex: 1 }}>
+              {erreurs[premiereErreur]}
+            </T>
+          </View>
+        ) : null}
+        <Bouton titre="Voir mes objectifs" onPress={continuerEtape2} />
+      </>
     ) : (
       <>
         {existant ? null : (
@@ -161,10 +234,42 @@ export default function Onboarding() {
               onChange={setSexe}
             />
           </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Champ label="Âge" valeur={age} onChange={setAge} placeholder="25" unite="ans" nombre />
-            <Champ label="Poids" valeur={poids} onChange={setPoids} placeholder="70" unite="kg" nombre />
-            <Champ label="Taille" valeur={taille} onChange={setTaille} placeholder="175" unite="cm" nombre />
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <Champ
+              label="Âge"
+              valeur={age}
+              onChange={setAge}
+              placeholder="25"
+              unite="ans"
+              nombre
+              erreur={(verifier || quittes.age) && erreurs.age ? erreurs.age : undefined}
+              onBlur={() => setQuittes((q) => ({ ...q, age: true }))}
+            />
+            <Champ
+              label="Poids"
+              valeur={poids}
+              onChange={setPoids}
+              placeholder="70"
+              unite="kg"
+              nombre
+              erreur={(verifier || quittes.poids) && erreurs.poids ? erreurs.poids : undefined}
+              onBlur={() => setQuittes((q) => ({ ...q, poids: true }))}
+            />
+            <Champ
+              label="Taille"
+              valeur={taille}
+              onChange={setTaille}
+              placeholder="175"
+              unite="cm"
+              nombre
+              erreur={(verifier || quittes.taille) && erreurs.taille ? erreurs.taille : undefined}
+              onBlur={() => setQuittes((q) => ({ ...q, taille: true }))}
+              correction={enCentimetres(taille)}
+              onCorriger={() => {
+                const c = enCentimetres(taille);
+                if (c) setTaille(String(c));
+              }}
+            />
           </View>
           <View style={{ gap: 8 }}>
             <T g={700} taille={13}>
@@ -228,7 +333,11 @@ function Champ({
   onChange,
   placeholder,
   unite,
-  nombre,
+  nombre: estNombre,
+  erreur,
+  onBlur,
+  correction,
+  onCorriger,
 }: {
   label: string;
   valeur: string;
@@ -236,10 +345,15 @@ function Champ({
   placeholder?: string;
   unite?: string;
   nombre?: boolean;
+  erreur?: string;
+  onBlur?: () => void;
+  /** Valeur corrigée proposée (taille écrite en mètres), s'il y en a une. */
+  correction?: number | null;
+  onCorriger?: () => void;
 }) {
   return (
     <View style={{ flex: 1, gap: 8 }}>
-      <T g={700} taille={13}>
+      <T g={700} taille={13} couleur={erreur ? couleurs.alerte : couleurs.encre}>
         {label}
       </T>
       <View
@@ -248,28 +362,49 @@ function Champ({
           alignItems: 'center',
           height: 52,
           borderRadius: 14,
-          borderWidth: 1.5,
-          borderColor: couleurs.traits,
-          backgroundColor: couleurs.blanc,
+          borderWidth: erreur ? 2 : 1.5,
+          borderColor: erreur ? couleurs.alerte : couleurs.traits,
+          backgroundColor: erreur ? couleurs.alerteDouce : couleurs.blanc,
           paddingHorizontal: 14,
         }}
       >
         <TextInput
           value={valeur}
           onChangeText={onChange}
+          onBlur={onBlur}
           placeholder={placeholder}
           placeholderTextColor="#B8A27F"
-          keyboardType={nombre ? 'decimal-pad' : 'default'}
-          autoCapitalize={nombre ? 'none' : 'words'}
+          keyboardType={estNombre ? 'decimal-pad' : 'default'}
+          autoCapitalize={estNombre ? 'none' : 'words'}
           accessibilityLabel={label}
+          accessibilityHint={erreur}
           style={{ flex: 1, minWidth: 0, fontFamily: polices[600], fontSize: 16, color: couleurs.encre, height: '100%' }}
         />
         {unite ? (
-          <T g={600} taille={13} couleur={couleurs.encre2}>
+          <T g={600} taille={13} couleur={erreur ? couleurs.alerte : couleurs.encre2}>
             {unite}
           </T>
         ) : null}
       </View>
+      {erreur ? (
+        <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
+          <T g={600} taille={12} couleur={couleurs.alerte} interligne={1.35}>
+            {erreur}
+          </T>
+          {correction && onCorriger ? (
+            <Pressable
+              onPress={onCorriger}
+              accessibilityRole="button"
+              accessibilityLabel={`Corriger en ${correction} centimètres`}
+              style={{ alignSelf: 'flex-start', backgroundColor: couleurs.alerte, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 11 }}
+            >
+              <T g={700} taille={12} couleur={couleurs.blanc}>
+                Mettre {correction}
+              </T>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
