@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Incruste une accroche ecrite en haut de chaque temoignage.
 
-Elle couvre tout le temoignage du premier avatar, puis s'efface quand le CTA
-commence : le CTA a son propre message, deux textes a la fois se genent.
+Elle couvre tout le temoignage du premier avatar, puis cede la place, le temps
+du CTA, au rappel « numero WhatsApp en bio » : c'est la que le spectateur doit
+savoir ou aller.
 Le texte est ecrit, pas dit : il doit donc dire autre chose que les sous-titres.
 
 Pas de fond : des lettres larges, cernees de brun et colorees, qui tiennent aussi
@@ -25,6 +26,8 @@ BLANC = "&H00FFFFFF"         # la mise en place
 MANGUE = "&H002B8AFF"        # #FF8A2B : la chute, l'orange qui attrape l'oeil
 CONTOUR = "&H000B121E"       # #1E120B : le brun nuit de la marque
 OMBRE = "&H64000000"
+
+RAPPEL = "NUMÉRO WHATSAPP\nEN BIO"      # affiche pendant le CTA
 
 ACCROCHES = {
   1:  "MANGER PLUS\nNE SUFFIT PAS",
@@ -49,6 +52,12 @@ def trop_large(ligne):
     return (b[2] - b[0]) * TAILLE / 200 > LARGEUR_MAX
 
 
+def duree(video):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                        "-of", "csv=p=0", str(video)], capture_output=True, text=True)
+    return float(r.stdout)
+
+
 def debut_du_cta(srt):
     """Instant ou le deuxieme avatar prend la parole : son premier mot est « deviner »."""
     blocs = srt.read_text(encoding="utf-8").split("\n\n")
@@ -63,10 +72,12 @@ def debut_du_cta(srt):
 for n, texte in ACCROCHES.items():
     v = SRC / f"temoignage-{n:02d}.mp4"
     haut, bas = texte.split("\n")
-    for l in texte.split("\n"):
+    r_haut, r_bas = RAPPEL.split("\n")
+    for l in texte.split("\n") + RAPPEL.split("\n"):
         if trop_large(l):
             print(f"  !! ligne trop large sur {n:02d} : {l}")
     fin = debut_du_cta(SRC / f"temoignage-{n:02d}.srt")   # elle s'arrete quand le CTA commence
+    bout = duree(v)
     ass = OUT / f"accroche-{n:02d}.ass"
     ass.write_text(f"""[Script Info]
 ScriptType: v4.00+
@@ -81,6 +92,7 @@ Style: Accroche,Plus Jakarta Sans ExtraBold,{TAILLE},{BLANC},{BLANC},{CONTOUR},{
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,{t_ass(0.12)},{t_ass(fin)},Accroche,,0,0,0,,{{\\an5\\pos({W//2},{Y})\\fad(260,300)}}{haut}\\N{{\\c{MANGUE}}}{bas}
+Dialogue: 0,{t_ass(fin + 0.30)},{t_ass(bout)},Accroche,,0,0,0,,{{\\an5\\pos({W//2},{Y})\\fad(280,0)}}{r_haut}\\N{{\\c{MANGUE}}}{r_bas}
 """, encoding="utf-8")
     sortie = OUT / f"temoignage-{n:02d}-accroche.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(v),
