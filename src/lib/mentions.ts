@@ -17,11 +17,22 @@ export const MISE_A_JOUR = '23 novembre 2026';
  */
 export const CONTACT = process.env.EXPO_PUBLIC_CONTACT?.trim() || '[À COMPLÉTER : e-mail ou numéro WhatsApp de contact]';
 
+/**
+ * Adresse e-mail de contact, en plus du numéro (EXPO_PUBLIC_CONTACT_EMAIL, facultatif).
+ * Le numéro sert au bouton WhatsApp ; l'e-mail, lui, est ce qu'on cherche dans une politique de
+ * confidentialité, et il reste joignable depuis un ordinateur.
+ */
+export const CONTACT_EMAIL = process.env.EXPO_PUBLIC_CONTACT_EMAIL?.trim() || '';
+
 /** Version de test sans contact public (EXPO_PUBLIC_CONTACT=aucun) : on renvoie vers la personne qui a donné l'app. */
 export const SANS_CONTACT = CONTACT.toLowerCase() === 'aucun';
 
 /** « écris-nous : … » ou, sans contact public, « écris à la personne qui t'a donné l'application » */
-export const ECRIRE = SANS_CONTACT ? 'écris à la personne qui t’a donné l’application' : `écris-nous : ${CONTACT}`;
+export const ECRIRE = SANS_CONTACT
+  ? 'écris à la personne qui t’a donné l’application'
+  : CONTACT_EMAIL
+    ? `écris-nous : ${CONTACT} sur WhatsApp, ou ${CONTACT_EMAIL}`
+    : `écris-nous : ${CONTACT}`;
 
 export type Section = { titre: string; paragraphes: string[] };
 
