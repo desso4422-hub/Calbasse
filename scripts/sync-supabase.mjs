@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Copie dans la fonction Supabase le code qu'elle partage avec l'app (consignes, catalogue d'aliments,
- * validation) et avec le serveur Node (client CinetPay) : tous utilisent exactement les mêmes fichiers.
+ * validation) et avec le serveur Node (clients de paiement) : tous utilisent exactement les mêmes fichiers.
  *
  *   node scripts/sync-supabase.mjs             copie les fichiers partagés
  *   node scripts/sync-supabase.mjs --verifier  échoue si la copie a pris du retard (utilisé par les tests)
@@ -17,6 +17,7 @@ export const COPIES = [
   ['src/lib/plats.ts', 'supabase/functions/_shared/plats.ts'],
   ['src/lib/vision.ts', 'supabase/functions/_shared/vision.ts'],
   ['server/src/cinetpay.ts', 'supabase/functions/api/cinetpay.ts'],
+  ['server/src/saspay.ts', 'supabase/functions/api/saspay.ts'],
 ];
 const entete = (source) => `// FICHIER GÉNÉRÉ : ne pas modifier ici.\n// Source : ${source}. Pour le mettre à jour : npm run sync:supabase\n\n`;
 
