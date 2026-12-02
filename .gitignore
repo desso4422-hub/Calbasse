@@ -64,3 +64,7 @@ marketing/demo/flow-*.mp4
 
 # Témoignages : rushs Flow et exports non versionnés
 marketing/temoignages/*.mp4
+
+# Clé de signature : jamais dans le dépôt
+credentials.json
+.credentials/
