@@ -63,7 +63,7 @@ scripts/tester-base.sh         # base de données sur un PostgreSQL local (quota
 RODIUMAI_API_KEY=… node --experimental-strip-types supabase/tests/faux-supabase.ts   # faux Supabase pour essayer l'app
 ```
 
-Mise en ligne pas à pas : `docs/MISE-EN-LIGNE.md`. Le texte de confidentialité : `docs/confidentialite.md`.
+Mise en ligne pas à pas : `docs/MISE-EN-LIGNE.md`. Encaisser les lots de scans : `docs/PAIEMENTS.md`. Le texte de confidentialité : `docs/confidentialite.md`.
 Les variables d'une version diffusée (`EXPO_PUBLIC_SUPABASE_URL`, `…_ANON_KEY`, `EXPO_PUBLIC_CONTACT`) sont dans `eas.json` ;
 `npm run verifier:production` refuse de construire si l'une manque. Le serveur Node de `server/` reste utilisable en local.
 
