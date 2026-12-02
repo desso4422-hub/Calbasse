@@ -700,7 +700,7 @@ test('webhook signé : les scans arrivent sans que le client revienne dans l’a
   assert.equal(appels.credits, 300);
 });
 
-test('webhook mal signé : refusé, et surtout rien de crédité', async () => {
+test('webhook mal signé : rien de crédité (on répond oui, mais on n’agit pas)', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
   const { achatId } = await (await appeler('POST', '/achats', { scans: 300, email: 'a@b.com' })).json();
@@ -709,7 +709,7 @@ test('webhook mal signé : refusé, et surtout rien de crédité', async () => {
   const t = String(Math.floor(Date.now() / 1000));
   const faux = await signer(corps, t, 'le-mauvais-secret');
   const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': faux, 'x-webhook-timestamp': t });
-  assert.equal(r.status, 403);
+  assert.equal((await r.json()).ok, false, 'la réponse doit dire que la signature n’allait pas');
   assert.equal(appels.credits, 0, 'un webhook forgé ne doit jamais créditer');
 });
 
@@ -723,15 +723,17 @@ test('sans en-tête de signature : c’est le test d’adresse de SasPay, on ré
   assert.equal(appels.credits, 0, 'répondre oui ne doit surtout rien créditer');
 });
 
-test('signature présente mais fausse : refusé franchement', async () => {
+test('toute requête de contrôle reçoit 2xx : sans ça, SasPay refuse de créer le webhook', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
   const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
   const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
   const t = String(Math.floor(Date.now() / 1000));
-  const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': 'deadbeef', 'x-webhook-timestamp': t });
-  assert.equal(r.status, 403);
-  assert.equal(appels.credits, 0);
+  for (const entetes of [{}, { 'x-webhook-signature': 'deadbeef', 'x-webhook-timestamp': t }, { 'x-webhook-signature': 'pas-hexa' }]) {
+    const r = await appeler('POST', '/saspay/webhook', corps, null, entetes);
+    assert.equal(r.status, 200, JSON.stringify(entetes));
+  }
+  assert.equal(appels.credits, 0, 'aucune de ces requêtes ne doit créditer');
 });
 
 test('webhook livré deux fois : les scans n’arrivent qu’une fois', async () => {

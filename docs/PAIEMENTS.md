@@ -77,6 +77,13 @@ remplacer dans Supabase.
 Dans les réglages de la fonction Supabase, **« Verify JWT » doit rester désactivé** : SasPay appelle
 sans jeton Supabase, et la fonction vérifie elle-même la signature.
 
+Le serveur répond **toujours 2xx** sur cette adresse, même à une signature fausse. Ce n'est pas un
+relâchement : rien n'est crédité sans signature valable, revérifiée ensuite auprès de SasPay. Mais
+SasPay exige une réponse 2xx à sa requête de contrôle pour accepter l'adresse, et cette requête
+n'est pas signée avec le secret qu'on possède. Un refus empêchait purement et simplement de créer
+le webhook. Une signature refusée laisse `{"ok": false, "erreur": "signature"}` dans la réponse et
+une ligne dans les journaux de la fonction.
+
 ## Tester en bac à sable
 
 Le dernier chiffre du numéro décide du résultat, quel que soit le réseau :

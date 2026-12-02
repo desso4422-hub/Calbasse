@@ -1796,17 +1796,15 @@ function creerGestionnaire(d) {
       if (methode !== "POST") return repondre(200, { ok: true });
       if (!config2.saspay) return repondre(200, { ok: true });
       const corps = await req.text().catch(() => "");
-      const signature = req.headers.get("x-webhook-signature");
-      if (!signature) return repondre(200, { ok: true });
       const valide = await webhookValide(
         config2.saspay.secretWebhook,
         corps,
-        signature,
+        req.headers.get("x-webhook-signature"),
         req.headers.get("x-webhook-timestamp")
       ).catch(() => false);
       if (!valide) {
-        console.error("Webhook SasPay rejet\xE9 : signature ou horodatage invalide");
-        return repondre(403, { erreur: "Signature invalide." });
+        console.error("Webhook SasPay ignor\xE9 : signature ou horodatage invalide");
+        return repondre(200, { ok: false, erreur: "signature" });
       }
       try {
         const e = lireEvenement(corps);
