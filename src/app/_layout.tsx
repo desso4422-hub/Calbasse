@@ -9,8 +9,9 @@ import {
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Ouverture from '../components/Ouverture';
 import { BrouillonProvider } from '../state/brouillon';
 import { StoreProvider, useStore } from '../state/store';
 import { useFileScans } from '../state/fileScans';
@@ -33,7 +34,10 @@ function Navigation() {
     PlusJakartaSans_800ExtraBold,
   });
   const charge = pret && policesChargees;
+  const [ouvertureFinie, setOuvertureFinie] = useState(false);
 
+  // L'écran natif de démarrage ne se retire qu'une fois l'application prête à
+  // peindre : notre ouverture prend le relais sur le même fond beige, sans à-coup.
   useEffect(() => {
     if (charge) SplashScreen.hideAsync().catch(() => {});
   }, [charge]);
@@ -59,6 +63,7 @@ function Navigation() {
         <Stack.Screen name="coach/index" />
         <Stack.Screen name="coach/[id]" />
       </Stack>
+      {!ouvertureFinie && <Ouverture onFini={() => setOuvertureFinie(true)} />}
     </>
   );
 }
