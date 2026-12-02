@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Balayage } from '../../components/Balayage';
 import { Icone, type NomIcone } from '../../components/Icone';
@@ -88,10 +88,25 @@ function BarreOnglets({ state, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function LayoutOnglets() {
+  const { width } = useWindowDimensions();
   return (
     <Tabs
       tabBar={(props) => <BarreOnglets {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: couleurs.fond } }}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: couleurs.fond },
+        animation: 'shift',
+        // Les sections glissent, elles ne clignotent pas. « progress » vaut -1 pour une section
+        // rangée à gauche de celle qu'on regarde, 0 pour elle, 1 pour celles de droite : il suffit
+        // de les poser à cette distance, et l'animation fait le reste dans le bon sens.
+        sceneStyleInterpolator: ({ current: { progress } }) => ({
+          sceneStyle: {
+            transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-width, 0, width] }) }],
+          },
+        }),
+        // Assez vif pour ne pas faire attendre, assez long pour qu'on voie le mouvement.
+        transitionSpec: { animation: 'timing', config: { duration: 260, useNativeDriver: true } },
+      }}
       // Chaque section est posée dans le même détecteur de geste : on passe de l'une à l'autre
       // en glissant le doigt, sans avoir à viser la barre du bas.
       screenLayout={({ children }) => <Balayage>{children}</Balayage>}
