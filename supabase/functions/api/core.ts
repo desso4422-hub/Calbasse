@@ -266,12 +266,19 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
       if (!config.saspay) return repondre(200, { ok: true });
       // Le corps BRUT, jamais re-sérialisé : la signature porte sur ces octets exacts.
       const corps = await req.text().catch(() => '');
+      const signature = req.headers.get('x-webhook-signature');
+      // Aucune signature du tout : ce n'est pas un paiement, c'est SasPay qui vérifie que
+      // l'adresse répond — il refuse de créer le webhook sinon. On dit oui, et on ne fait rien.
+      if (!signature) return repondre(200, { ok: true });
       const valide = await webhookValide(
         config.saspay.secretWebhook,
         corps,
-        req.headers.get('x-webhook-signature'),
+        signature,
         req.headers.get('x-webhook-timestamp'),
       ).catch(() => false);
+      // Signature présente mais fausse : soit le secret ne correspond plus, soit quelqu'un essaie
+      // de s'offrir des scans. Dans les deux cas on refuse franchement, pour que ça se voie dans
+      // le journal de livraison de SasPay.
       if (!valide) {
         console.error('Webhook SasPay rejeté : signature ou horodatage invalide');
         return repondre(403, { erreur: 'Signature invalide.' });

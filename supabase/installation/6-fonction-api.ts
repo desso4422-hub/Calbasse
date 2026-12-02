@@ -1796,10 +1796,12 @@ function creerGestionnaire(d) {
       if (methode !== "POST") return repondre(200, { ok: true });
       if (!config2.saspay) return repondre(200, { ok: true });
       const corps = await req.text().catch(() => "");
+      const signature = req.headers.get("x-webhook-signature");
+      if (!signature) return repondre(200, { ok: true });
       const valide = await webhookValide(
         config2.saspay.secretWebhook,
         corps,
-        req.headers.get("x-webhook-signature"),
+        signature,
         req.headers.get("x-webhook-timestamp")
       ).catch(() => false);
       if (!valide) {

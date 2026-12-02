@@ -713,12 +713,24 @@ test('webhook mal signé : refusé, et surtout rien de crédité', async () => {
   assert.equal(appels.credits, 0, 'un webhook forgé ne doit jamais créditer');
 });
 
-test('webhook sans en-tête de signature : refusé', async () => {
+test('sans en-tête de signature : c’est le test d’adresse de SasPay, on répond oui sans rien créditer', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
   const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
   const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
-  assert.equal((await appeler('POST', '/saspay/webhook', corps, null)).status, 403);
+  // SasPay refuse de créer un webhook dont l'adresse ne répond pas 2xx à sa vérification.
+  assert.equal((await appeler('POST', '/saspay/webhook', corps, null)).status, 200);
+  assert.equal(appels.credits, 0, 'répondre oui ne doit surtout rien créditer');
+});
+
+test('signature présente mais fausse : refusé franchement', async () => {
+  const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
+  const t = String(Math.floor(Date.now() / 1000));
+  const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': 'deadbeef', 'x-webhook-timestamp': t });
+  assert.equal(r.status, 403);
   assert.equal(appels.credits, 0);
 });
 
