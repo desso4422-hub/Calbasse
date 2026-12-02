@@ -126,6 +126,10 @@ savoir ce qu'une journée a rapporté — jamais `montant`, qui n'est que le pri
 
 Tant que l'étape 5 n'est pas passée, ne pas annoncer le paiement aux utilisateurs.
 
+Fait le 2 décembre 2026 : un lot de 30 scans affiché 600 F, débité 598 F (l'écart vient de
+l'arrondi de l'opérateur, pas des frais), scans crédités. Puis le même achat depuis l'app, sur un
+compte réel : les scans arrivent et le compteur bouge.
+
 ## Si quelque chose cloche
 
 **Le bouton dit encore « Acheter … » et renvoie sur WhatsApp** : le serveur n'a pas les deux
