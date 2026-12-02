@@ -13,11 +13,17 @@
  *   PRIX_MENSUEL       prix du forfait de 30 jours, en FCFA               1500 par défaut
  *   PRIX_ANNUEL        prix du forfait de 365 jours, en FCFA              12000 par défaut
  *   RODIUMAI_MODELE    modèle de vision                                  google/gemini-3.1-flash-lite
- *   CINETPAY_API_KEY, CINETPAY_SITE_ID   paiement en ligne (facultatif ; sans eux, seuls les codes d'activation marchent)
+ *   CINETPAY_API_KEY, CINETPAY_SITE_ID   ancien paiement en ligne (facultatif)
+ *   SASPAY_API_KEY     clé SasPay (sk_test_… en bac à sable, sk_live_… en vrai)
+ *   SASPAY_WEBHOOK_SECRET  secret de signature du webhook, montré une seule fois à sa création
+ *   SASPAY_URL_API     https://sandbox-api.saspay.me/api/v1 pour tester, sinon l'adresse de production
+ *   SASPAY_DEVISE      XOF par défaut
+ *   SASPAY_MODE_FRAIS  DEDUCTED (le client paie le prix affiché) ou ADD_ON
+ * Sans SASPAY_API_KEY ni SASPAY_WEBHOOK_SECRET, l'achat en ligne est éteint et l'app renvoie vers WhatsApp.
  * SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement par Supabase.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { creerGestionnaire, type Depots, type EtatScans, type Paiement, type Reservation } from './core.ts';
+import { creerGestionnaire, type Achat, type Depots, type EtatScans, type Paiement, type Reservation } from './core.ts';
 import { creerVision } from './rodium.ts';
 
 const env = (nom: string) => Deno.env.get(nom) ?? undefined;
@@ -49,6 +55,19 @@ const config = {
   cinetpay:
     env('CINETPAY_API_KEY') && env('CINETPAY_SITE_ID')
       ? { apiKey: env('CINETPAY_API_KEY')!, siteId: env('CINETPAY_SITE_ID')!, urlApi: (env('CINETPAY_URL_API') ?? 'https://api-checkout.cinetpay.com/v2').replace(/\/+$/, ''), urlPublique }
+      : null,
+  // Le secret du webhook est aussi obligatoire que la clé : sans lui, on ne saurait pas
+  // distinguer une vraie confirmation de paiement d'une fausse.
+  saspay:
+    env('SASPAY_API_KEY') && env('SASPAY_WEBHOOK_SECRET')
+      ? {
+          cle: env('SASPAY_API_KEY')!,
+          urlApi: (env('SASPAY_URL_API') ?? 'https://api.saspay.me/api/v1').replace(/\/+$/, ''),
+          secretWebhook: env('SASPAY_WEBHOOK_SECRET')!,
+          urlRetour: `${urlPublique}/saspay/retour`,
+          devise: env('SASPAY_DEVISE') ?? 'XOF',
+          modeFrais: env('SASPAY_MODE_FRAIS') === 'ADD_ON' ? ('ADD_ON' as const) : ('DEDUCTED' as const),
+        }
       : null,
 };
 
@@ -98,6 +117,24 @@ const depots: Depots = {
   },
   async refuserPaiement(transactionId) {
     verifier(await supabase.rpc('refuser_paiement', { p_id: transactionId }));
+  },
+  async creerAchat(id, scans, montant, email) {
+    return verifier(await supabase.rpc('creer_achat', { p_user: id, p_scans: scans, p_montant: montant, p_email: email })) as string;
+  },
+  async lireAchat(achatId) {
+    return (verifier(await supabase.rpc('lire_achat', { p_id: achatId })) as Achat | null) ?? null;
+  },
+  async achatParSession(sessionId) {
+    return (verifier(await supabase.rpc('achat_par_session', { p_session_id: sessionId })) as Achat | null) ?? null;
+  },
+  async lierSessionAchat(achatId, sessionId) {
+    verifier(await supabase.rpc('lier_session_achat', { p_id: achatId, p_session_id: sessionId }));
+  },
+  async validerAchat(achatId, transactionId, net, devise) {
+    verifier(await supabase.rpc('valider_achat', { p_id: achatId, p_transaction_id: transactionId, p_net: net, p_devise: devise }));
+  },
+  async refuserAchat(achatId) {
+    verifier(await supabase.rpc('refuser_achat', { p_id: achatId }));
   },
   async enregistrerCorrection(id, c) {
     const scan = verifier(await supabase.from('scans').select('id').eq('id', c.scanId).eq('user_id', id).maybeSingle());

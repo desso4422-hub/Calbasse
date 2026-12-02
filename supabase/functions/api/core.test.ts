@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { creerGestionnaire, type Depots, type Paiement, type Premium, type Reservation } from './core.ts';
+import { creerGestionnaire, type Achat, type Depots, type Paiement, type Premium, type Reservation } from './core.ts';
 import { creerVision, ErreurVision, RefusModele, ReponseIllisible, type Vision } from './rodium.ts';
 import type { ResultatScan } from '../_shared/vision.ts';
 import type { ConfigCinetPay } from './cinetpay.ts';
+import type { ConfigSasPay } from './saspay.ts';
 
 const REPAS: ResultatScan = {
   estUnRepas: true,
@@ -29,16 +30,18 @@ function fauxFetch(reponses: { statut: number; corps: object }[]) {
 type Appels = {
   reserver: unknown[][]; terminer: unknown[][]; echouer: unknown[][]; corrections: unknown[][]; signalements: unknown[][]; supprimes: string[];
   codes: unknown[][]; paiementsCrees: unknown[][]; valides: unknown[][]; refuses: string[];
+  achatsCrees: unknown[][]; achatsValides: unknown[][]; achatsRefuses: string[]; credits: number;
 };
 type Options = {
   limite?: number; statut?: Reservation['statut']; restants?: number; scansDe?: Record<string, string>; premium?: Premium;
   code?: 'ok' | 'invalide' | 'deja_utilise' | 'trop_essais'; paiements?: Record<string, Paiement>;
-  solde?: number;
+  solde?: number; achats?: Record<string, Achat>;
 };
 
 /** Une fausse base : reproduit les règles du SQL en mémoire (un compte, une limite par jour). */
 function fauxDepots(opts: Options = {}) {
-  const appels: Appels = { reserver: [], terminer: [], echouer: [], corrections: [], signalements: [], supprimes: [], codes: [], paiementsCrees: [], valides: [], refuses: [] };
+  const appels: Appels = { reserver: [], terminer: [], echouer: [], corrections: [], signalements: [], supprimes: [], codes: [], paiementsCrees: [], valides: [], refuses: [], achatsCrees: [], achatsValides: [], achatsRefuses: [], credits: 0 };
+  const achats: Record<string, Achat> = { ...(opts.achats ?? {}) };
   const paiements = { ...(opts.paiements ?? {}) };
   const sauvegardes = new Map<string, { revision: number; donnees: unknown }>();
   const depots: Depots = {
@@ -78,6 +81,26 @@ function fauxDepots(opts: Options = {}) {
     async lirePaiement(id) { return paiements[id] ?? null; },
     async validerPaiement(...a) { appels.valides.push(a); paiements[a[0]].statut = 'accepte'; opts.premium = { plan: paiements[a[0]].plan, jusquau: '2026-12-23' }; },
     async refuserPaiement(id) { appels.refuses.push(id); if (paiements[id]) paiements[id].statut = 'refuse'; },
+    async creerAchat(...a) {
+      appels.achatsCrees.push(a);
+      const id = `CAL${String(Object.keys(achats).length + 1).padStart(16, '0')}`;
+      achats[id] = { id, user_id: a[0], scans: a[1], montant: a[2], session_id: null, transaction_id: null, statut: 'en_attente' };
+      return id;
+    },
+    async lireAchat(id) { return achats[id] ?? null; },
+    async achatParSession(sessionId) { return Object.values(achats).find((a) => a.session_id === sessionId) ?? null; },
+    async lierSessionAchat(id, sessionId) { if (achats[id]) achats[id].session_id = sessionId; },
+    async validerAchat(...a) {
+      // Reproduit la règle du SQL : on ne crédite qu'un achat encore en attente.
+      const achat = achats[a[0]];
+      if (!achat || achat.statut !== 'en_attente') return;
+      achat.statut = 'paye';
+      achat.transaction_id = a[1];
+      appels.achatsValides.push(a);
+      appels.credits += achat.scans;
+      opts.solde = (opts.solde ?? 0) + achat.scans;
+    },
+    async refuserAchat(id) { appels.achatsRefuses.push(id); if (achats[id]?.statut === 'en_attente') achats[id].statut = 'echoue'; },
     async enregistrerCorrection(id, c) { appels.corrections.push([id, c]); return (opts.scansDe ?? { 'scan-1': 'u1' })[c.scanId] === id; },
     async enregistrerSignalement(...a) { appels.signalements.push(a); },
     async supprimerCompte(id) { appels.supprimes.push(id); },
@@ -95,19 +118,29 @@ const config = {
   lots: [{ scans: 30, prix: 600 }, { scans: 100, prix: 1500 }, { scans: 300, prix: 3500 }],
   tarifs: { mensuel: { montant: 1500, jours: 30 }, annuel: { montant: 12000, jours: 365 } },
   cinetpay: null as ConfigCinetPay | null,
+  saspay: null as ConfigSasPay | null,
 };
 const cinetpay: ConfigCinetPay = { apiKey: 'cle-cinetpay', siteId: '123', urlApi: 'https://api-checkout.cinetpay.exemple/v2', urlPublique: 'https://x.supabase.co/functions/v1/api' };
+const saspay: ConfigSasPay = {
+  cle: 'sk_test_exemple',
+  urlApi: 'https://sandbox-api.saspay.exemple/api/v1',
+  secretWebhook: 'secret-de-test',
+  urlRetour: 'https://x.supabase.co/functions/v1/api/saspay/retour',
+  devise: 'XOF',
+  modeFrais: 'DEDUCTED',
+};
 const visionOk: Vision = async () => ({ resultat: REPAS, usage: { prompt_tokens: 10400 }, modele: config.modele });
 const visionQui = (e: unknown): Vision => async () => { throw e; };
 
-function appli(opts: Options = {}, vision: Vision = visionOk, avecPaiement?: { http: typeof fetch }) {
+function appli(opts: Options = {}, vision: Vision = visionOk, avecPaiement?: { http: typeof fetch; saspay?: boolean }) {
   const { depots, appels } = fauxDepots(opts);
-  const gerer = creerGestionnaire({ depots, vision, config: avecPaiement ? { ...config, cinetpay } : config, http: avecPaiement?.http });
-  const appeler = (methode: string, chemin: string, corps?: unknown, jeton: string | null = 'jeton-valide') =>
+  const reglages = avecPaiement ? { ...config, ...(avecPaiement.saspay ? { saspay } : { cinetpay }) } : config;
+  const gerer = creerGestionnaire({ depots, vision, config: reglages, http: avecPaiement?.http });
+  const appeler = (methode: string, chemin: string, corps?: unknown, jeton: string | null = 'jeton-valide', entetes: Record<string, string> = {}) =>
     gerer(new Request(`https://x.supabase.co/functions/v1/api${chemin}`, {
       method: methode,
-      headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) },
-      body: corps === undefined ? undefined : JSON.stringify(corps),
+      headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}), ...entetes },
+      body: corps === undefined ? undefined : typeof corps === 'string' ? corps : JSON.stringify(corps),
     }));
   return { appeler, appels };
 }
@@ -516,4 +549,215 @@ test('les copies de code partagé dans la fonction sont à jour', () => {
     const b = readFileSync(new URL(`../../../${copie}`, import.meta.url), 'utf8');
     assert.ok(b.endsWith(a), `${copie} : lance « npm run sync:supabase »`);
   }
+});
+
+// ——— Achat d'un lot de scans en ligne (SasPay) ———
+
+/** Les réponses de SasPay dans l'ordre : création du checkout, statut de session, détail du paiement. */
+function sasFetch(etapes: { statut: number; corps: object }[]) {
+  const appels: { url: string; methode: string; headers: Record<string, string>; corps: unknown }[] = [];
+  const http = (async (url: string | URL | Request, init?: RequestInit) => {
+    appels.push({
+      url: String(url),
+      methode: init?.method ?? 'GET',
+      headers: (init?.headers ?? {}) as Record<string, string>,
+      corps: init?.body ? JSON.parse(String(init.body)) : null,
+    });
+    const r = etapes[Math.min(appels.length - 1, etapes.length - 1)];
+    return new Response(JSON.stringify(r.corps), { status: r.statut, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  return { http, appels };
+}
+
+const checkoutCree = { statut: 201, corps: { success: true, data: { id: 'sess-1', checkout_url: 'https://pay.saspay.exemple/c/abc' }, code: 201 } };
+const sessionPayee = { statut: 200, corps: { id: 'sess-1', status: 'PAID', transaction_id: 'tx-1', transaction_status: 'SUCCESS' } };
+const sessionEnAttente = { statut: 200, corps: { id: 'sess-1', status: 'PENDING', transaction_id: null, transaction_status: 'PENDING' } };
+const sessionEchouee = { statut: 200, corps: { id: 'sess-1', status: 'PAID', transaction_id: 'tx-1', transaction_status: 'FAILED' } };
+const paiementVerifie = { statut: 200, corps: { success: true, data: { status: 'SUCCESS', net_amount: '585.00', currency: 'XOF' }, code: 200 } };
+
+async function signer(corps: string, horodatage: string, secret = saspay.secretWebhook) {
+  const cle = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sceau = await crypto.subtle.sign('HMAC', cle, new TextEncoder().encode(`${horodatage}.${corps}`));
+  return Array.from(new Uint8Array(sceau)).map((o) => o.toString(16).padStart(2, '0')).join('');
+}
+
+test('santé : dit si l’achat en ligne est branché', async () => {
+  assert.equal((await (await appli().appeler('GET', '/sante', undefined, null)).json()).achatEnLigne, false);
+  const avec = appli({}, visionOk, { http: sasFetch([checkoutCree]).http, saspay: true });
+  assert.equal((await (await avec.appeler('GET', '/sante', undefined, null)).json()).achatEnLigne, true);
+});
+
+test('sans SasPay configuré : l’achat renvoie vers WhatsApp plutôt que d’échouer', async () => {
+  const r = await appli().appeler('POST', '/achats', { scans: 30, email: 'a@b.com' });
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).code, 'paiement_indisponible');
+});
+
+test('acheter un lot : on envoie le bon montant et notre référence à SasPay', async () => {
+  const { http, appels } = sasFetch([checkoutCree]);
+  const { appeler } = appli({}, visionOk, { http, saspay: true });
+  const r = await appeler('POST', '/achats', { scans: 100, email: 'Awa@Exemple.com ', nom: 'Awa Sossou' });
+  assert.equal(r.status, 201);
+  const corps = await r.json();
+  assert.equal(corps.urlPaiement, 'https://pay.saspay.exemple/c/abc');
+  assert.equal(corps.scans, 100);
+  assert.equal(corps.montant, 1500);
+
+  const envoye = appels[0].corps as Record<string, unknown>;
+  assert.equal(appels[0].url, 'https://sandbox-api.saspay.exemple/api/v1/checkout-sessions/');
+  assert.equal(envoye.amount, '1500.00', 'le prix du lot, en chaîne décimale');
+  assert.equal(envoye.customer_email, 'awa@exemple.com', 'l’adresse est normalisée');
+  assert.equal(envoye.fee_charge_mode, 'DEDUCTED');
+  assert.equal((envoye.metadata as Record<string, string>).reference, corps.achatId);
+});
+
+test('un lot qui n’est pas en vente est refusé', async () => {
+  const { http } = sasFetch([checkoutCree]);
+  const { appeler } = appli({}, visionOk, { http, saspay: true });
+  assert.equal((await appeler('POST', '/achats', { scans: 7, email: 'a@b.com' })).status, 400);
+  assert.equal((await appeler('POST', '/achats', { scans: 300, email: 'a@b.com' })).status, 201);
+});
+
+test('sans adresse valable, pas de paiement : SasPay l’exige', async () => {
+  const { http, appels } = sasFetch([checkoutCree]);
+  const { appeler } = appli({}, visionOk, { http, saspay: true });
+  for (const email of [undefined, '', 'pas-une-adresse', 'a@b']) {
+    const r = await appeler('POST', '/achats', { scans: 30, email });
+    assert.equal(r.status, 400, String(email));
+    assert.equal((await r.json()).code, 'email_requis');
+  }
+  assert.equal(appels.length, 0, 'aucun appel à SasPay ne doit partir');
+});
+
+test('l’adresse du compte sert par défaut, sans la redemander', async () => {
+  const { http, appels } = sasFetch([checkoutCree]);
+  const { appeler } = appli({}, visionOk, { http, saspay: true });
+  const r = await appeler('POST', '/achats', { scans: 30 }, 'jeton-email');
+  assert.equal(r.status, 201);
+  assert.equal((appels[0].corps as Record<string, unknown>).customer_email, 'a@b.com');
+});
+
+test('si SasPay refuse la création, l’achat est marqué échoué et rien n’est crédité', async () => {
+  const { http } = sasFetch([{ statut: 422, corps: { success: false, error: { message: 'Compte suspendu.', code: 'merchant_suspended' }, code: 422 } }]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const r = await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' });
+  assert.equal(r.status, 502);
+  assert.equal(appels.achatsRefuses.length, 1);
+  assert.equal(appels.credits, 0);
+});
+
+test('le statut d’un achat payé crédite les scans, une seule fois', async () => {
+  const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie, sessionPayee, paiementVerifie]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+
+  const r = await appeler('GET', `/achats/${achatId}`);
+  assert.equal(r.status, 200);
+  const corps = await r.json();
+  assert.equal(corps.statut, 'paye');
+  assert.equal(corps.compte.solde, 30, 'les scans doivent être arrivés');
+  assert.equal(appels.credits, 30);
+  // Le montant net est gardé, pas le montant affiché : les frais sortent de notre marge.
+  assert.equal(appels.achatsValides[0][2], 585);
+
+  // On redemande : rien ne doit s'ajouter.
+  assert.equal((await (await appeler('GET', `/achats/${achatId}`)).json()).statut, 'paye');
+  assert.equal(appels.credits, 30, 'un achat ne se crédite pas deux fois');
+});
+
+test('un paiement en attente ne crédite rien', async () => {
+  const { http } = sasFetch([checkoutCree, sessionEnAttente]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  assert.equal((await (await appeler('GET', `/achats/${achatId}`)).json()).statut, 'en_attente');
+  assert.equal(appels.credits, 0);
+});
+
+test('un paiement échoué est clos, sans crédit', async () => {
+  const { http } = sasFetch([checkoutCree, sessionEchouee]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  assert.equal((await (await appeler('GET', `/achats/${achatId}`)).json()).statut, 'echoue');
+  assert.equal(appels.credits, 0);
+});
+
+test('l’achat d’un autre compte est introuvable', async () => {
+  const { http } = sasFetch([checkoutCree]);
+  const { appeler } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  assert.equal((await appeler('GET', `/achats/${achatId}`, undefined, 'jeton-autre')).status, 404);
+});
+
+test('webhook signé : les scans arrivent sans que le client revienne dans l’app', async () => {
+  const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 300, email: 'a@b.com' })).json();
+
+  const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
+  const t = String(Math.floor(Date.now() / 1000));
+  const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': await signer(corps, t), 'x-webhook-timestamp': t });
+  assert.equal(r.status, 200);
+  assert.equal(appels.credits, 300);
+});
+
+test('webhook mal signé : refusé, et surtout rien de crédité', async () => {
+  const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 300, email: 'a@b.com' })).json();
+
+  const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
+  const t = String(Math.floor(Date.now() / 1000));
+  const faux = await signer(corps, t, 'le-mauvais-secret');
+  const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': faux, 'x-webhook-timestamp': t });
+  assert.equal(r.status, 403);
+  assert.equal(appels.credits, 0, 'un webhook forgé ne doit jamais créditer');
+});
+
+test('webhook sans en-tête de signature : refusé', async () => {
+  const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
+  assert.equal((await appeler('POST', '/saspay/webhook', corps, null)).status, 403);
+  assert.equal(appels.credits, 0);
+});
+
+test('webhook livré deux fois : les scans n’arrivent qu’une fois', async () => {
+  const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie, sessionPayee, paiementVerifie]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 100, email: 'a@b.com' })).json();
+  const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
+  const t = String(Math.floor(Date.now() / 1000));
+  const signature = await signer(corps, t);
+  const entetes = { 'x-webhook-signature': signature, 'x-webhook-timestamp': t };
+  await appeler('POST', '/saspay/webhook', corps, null, entetes);
+  await appeler('POST', '/saspay/webhook', corps, null, entetes);
+  assert.equal(appels.credits, 100);
+});
+
+test('webhook pour un achat inconnu : on répond 200, sans rien faire', async () => {
+  const { http } = sasFetch([checkoutCree]);
+  const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
+  const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-inconnue', metadata: { reference: 'CAL0000000000009999' } } });
+  const t = String(Math.floor(Date.now() / 1000));
+  const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': await signer(corps, t), 'x-webhook-timestamp': t });
+  assert.equal(r.status, 200, 'un 4xx ferait rejouer la livraison cinq fois pour rien');
+  assert.equal(appels.credits, 0);
+});
+
+test('l’événement de test de SasPay ne casse rien', async () => {
+  const { http } = sasFetch([checkoutCree]);
+  const { appeler } = appli({}, visionOk, { http, saspay: true });
+  const corps = JSON.stringify({ event: 'webhook.test', data: {} });
+  const t = String(Math.floor(Date.now() / 1000));
+  const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': await signer(corps, t), 'x-webhook-timestamp': t });
+  assert.equal(r.status, 200);
+});
+
+test('le retour de la page de paiement ramène dans l’app', async () => {
+  const { http } = sasFetch([checkoutCree]);
+  const { appeler } = appli({}, visionOk, { http, saspay: true });
+  const r = await appeler('GET', '/saspay/retour', undefined, null);
+  assert.equal(r.status, 302);
+  assert.match(r.headers.get('Location') ?? '', /^calbasse:\/\/premium/);
 });

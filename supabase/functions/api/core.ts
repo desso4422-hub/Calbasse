@@ -11,11 +11,15 @@
  *   POST   /codes            🔒   { code } → active le forfait avec un code d'activation
  *   POST   /paiements        🔒   { plan } → { transactionId, urlPaiement } (CinetPay)
  *   GET    /paiements/:id    🔒   statut du paiement (revérifié auprès de CinetPay)
+ *   POST   /achats           🔒   { scans, email, nom? } → { achatId, urlPaiement } (lot de scans, SasPay)
+ *   GET    /achats/:id       🔒   statut de l'achat (revérifié auprès de SasPay)
  *   DELETE /compte           🔒   supprime le compte et toutes ses données
  *   GET    /sauvegarde       🔒   profil et repas sauvegardés en ligne (comptes avec e-mail seulement)
  *   PUT    /sauvegarde       🔒   { donnees, base } → { revision } ; 409 si un autre téléphone est passé avant
  *   POST   /cinetpay/notification   appelée par CinetPay (notify_url), sans connexion
  *   GET    /cinetpay/retour         redirige vers l'app après le paiement (return_url)
+ *   POST   /saspay/webhook          appelée par SasPay, signature vérifiée, sans connexion
+ *   GET    /saspay/retour           ramène le client dans l'app après le paiement
  *
  * 🔒 = en-tête « Authorization: Bearer <jeton de connexion anonyme Supabase> »
  *
@@ -24,6 +28,7 @@
  */
 import type { ResultatScan, TypeImage } from '../_shared/vision.ts';
 import { creerPaiementCinetPay, verifierPaiementCinetPay, type ConfigCinetPay } from './cinetpay.ts';
+import { creerCheckout, lireEvenement, verifierCheckout, verifierPaiement, webhookValide, type ConfigSasPay } from './saspay.ts';
 import { ErreurVision, RefusModele, ReponseIllisible, type Vision } from './rodium.ts';
 
 // ——— Ce que la fonction attend de la base de données ———
@@ -50,6 +55,17 @@ export type Reservation = EtatScans & {
 
 export type Paiement = { id: string; user_id: string; plan: Plan; montant: number; statut: 'en_attente' | 'accepte' | 'refuse' };
 
+/** Achat d'un lot de scans payé en ligne. `statut` ne repasse jamais de « paye » à autre chose. */
+export type Achat = {
+  id: string;
+  user_id: string;
+  scans: number;
+  montant: number;
+  session_id: string | null;
+  transaction_id: string | null;
+  statut: 'en_attente' | 'paye' | 'echoue';
+};
+
 export type Depots = {
   /** Le compte à qui appartient ce jeton, ou null s'il est invalide ou expiré */
   utilisateur(jeton: string): Promise<{ id: string; email?: string | null } | null>;
@@ -68,6 +84,13 @@ export type Depots = {
   /** Active le forfait (une seule fois, même si elle est appelée deux fois) */
   validerPaiement(transactionId: string, jours: number): Promise<void>;
   refuserPaiement(transactionId: string): Promise<void>;
+  creerAchat(id: string, scans: number, montant: number, email: string | null): Promise<string>;
+  lireAchat(achatId: string): Promise<Achat | null>;
+  achatParSession(sessionId: string): Promise<Achat | null>;
+  lierSessionAchat(achatId: string, sessionId: string): Promise<void>;
+  /** Crédite les scans, une seule fois même si elle est appelée deux fois */
+  validerAchat(achatId: string, transactionId: string | null, net: number | null, devise: string | null): Promise<void>;
+  refuserAchat(achatId: string): Promise<void>;
   /** false si ce scan n'appartient pas à cet utilisateur */
   enregistrerCorrection(id: string, c: { scanId: string; proposees: unknown; finales: unknown }): Promise<boolean>;
   enregistrerSignalement(id: string, s: { jour: string; alimentId: string; repasNom: string | null }): Promise<void>;
@@ -91,6 +114,8 @@ export type Config = {
   tarifs: Record<Plan, { montant: number; jours: number }>;
   /** null : paiement en ligne non configuré (les codes d'activation fonctionnent quand même) */
   cinetpay: ConfigCinetPay | null;
+  /** null : achat de lots en ligne non configuré ; l'achat par WhatsApp reste possible */
+  saspay: ConfigSasPay | null;
 };
 
 const TYPES: TypeImage[] = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -157,6 +182,40 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
     return 'en_attente';
   }
 
+  /**
+   * Redemande à SasPay où en est l'achat et en tire les conséquences. C'est le SEUL chemin vers
+   * le crédit des scans : ni le retour du client, ni le webhook ne créditent par eux-mêmes.
+   * Appelée deux fois, elle ne crédite qu'une fois — la base ferme la porte.
+   */
+  async function confirmerAchat(achatId: string): Promise<'en_attente' | 'paye' | 'echoue'> {
+    const a = await depots.lireAchat(achatId);
+    if (!a) return 'echoue';
+    if (a.statut !== 'en_attente') return a.statut;
+    if (!config.saspay || !a.session_id) return 'en_attente';
+
+    const s = await verifierCheckout(config.saspay, a.session_id, http);
+    if (s.accepte) {
+      // Le montant net n'est pas donné par le statut de session : on le demande en plus, pour la
+      // comptabilité. S'il manque, on crédite quand même — le paiement, lui, est confirmé.
+      let net: number | null = null;
+      let devise: string | null = null;
+      if (s.transactionId) {
+        const p = await verifierPaiement(config.saspay, s.transactionId, http).catch(() => null);
+        if (p) {
+          net = p.net;
+          devise = p.devise;
+        }
+      }
+      await depots.validerAchat(achatId, s.transactionId, net, devise);
+      return 'paye';
+    }
+    if (s.echoue) {
+      await depots.refuserAchat(achatId);
+      return 'echoue';
+    }
+    return 'en_attente';
+  }
+
   return async (req: Request): Promise<Response> => {
     if (req.method === 'OPTIONS') return repondre(204, null);
     // Le chemin vu par la fonction peut être /api/scan ou /functions/v1/api/scan
@@ -168,6 +227,8 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
         ok: true,
         modele: config.modele,
         paiement: !!config.cinetpay,
+        // L'app affiche « Payer » si l'achat en ligne est branché, « Écris-nous » sinon.
+        achatEnLigne: !!config.saspay,
         lots: config.lots,
         scansOfferts: config.bienvenue,
         scansGratuits: config.gratuit,
@@ -191,6 +252,42 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
         }
       }
       return repondre(200, { ok: true });     // CinetPay teste aussi l'adresse en GET
+    }
+
+    // Ramène le client dans l'app après la page de paiement. L'app redemandera le statut elle-même.
+    if (chemin === '/saspay/retour') {
+      return new Response(null, { status: 302, headers: { Location: 'calbasse://premium?achat=retour', ...CORS } });
+    }
+
+    // Appelée par SasPay. On répond toujours 200 à une requête authentique, même si l'achat est
+    // déjà traité : sinon SasPay rejoue la livraison cinq fois pour rien.
+    if (chemin === '/saspay/webhook') {
+      if (methode !== 'POST') return repondre(200, { ok: true });
+      if (!config.saspay) return repondre(200, { ok: true });
+      // Le corps BRUT, jamais re-sérialisé : la signature porte sur ces octets exacts.
+      const corps = await req.text().catch(() => '');
+      const valide = await webhookValide(
+        config.saspay.secretWebhook,
+        corps,
+        req.headers.get('x-webhook-signature'),
+        req.headers.get('x-webhook-timestamp'),
+      ).catch(() => false);
+      if (!valide) {
+        console.error('Webhook SasPay rejeté : signature ou horodatage invalide');
+        return repondre(403, { erreur: 'Signature invalide.' });
+      }
+      try {
+        const e = lireEvenement(corps);
+        if (e && e.type.startsWith('transaction.')) {
+          // La référence est la nôtre (metadata) ; sinon on retrouve l'achat par sa session.
+          let achat = e.reference ? await depots.lireAchat(e.reference) : null;
+          if (!achat && e.transactionId) achat = await depots.achatParSession(e.transactionId);
+          if (achat) await confirmerAchat(achat.id);
+        }
+      } catch (erreur) {
+        console.error('Webhook SasPay non traité :', erreur);
+      }
+      return repondre(200, { ok: true });
     }
 
     const jeton = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '')?.[1];
@@ -264,6 +361,43 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
           console.error('Paiement non créé :', e);
           return repondre(502, { erreur: 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.' });
         }
+      }
+
+      if (methode === 'POST' && chemin === '/achats') {
+        if (!config.saspay) return repondre(503, { erreur: 'Le paiement en ligne n’est pas encore disponible. Écris-nous sur WhatsApp.', code: 'paiement_indisponible' });
+        const c = await lireCorps(req);
+        const scans = Number(c?.scans);
+        const lot = config.lots.find((l) => l.scans === scans);
+        if (!lot) return repondre(400, { erreur: 'Lot inconnu.' });
+        // SasPay exige une adresse et un nom. L'adresse du compte sert par défaut ; sinon on la demande.
+        const email = String(c?.email ?? utilisateur.email ?? '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 160) {
+          return repondre(400, { erreur: 'Il faut une adresse e-mail valable pour payer.', code: 'email_requis' });
+        }
+        const nom = String(c?.nom ?? '').trim().slice(0, 80) || 'Client Calbasse';
+        const achatId = await depots.creerAchat(utilisateur.id, lot.scans, lot.prix, email);
+        try {
+          const checkout = await creerCheckout(
+            config.saspay,
+            { reference: achatId, montant: lot.prix, description: `Calbasse · ${lot.scans} scans`, email, nom },
+            http,
+          );
+          await depots.lierSessionAchat(achatId, checkout.sessionId);
+          return repondre(201, { achatId, urlPaiement: checkout.url, scans: lot.scans, montant: lot.prix });
+        } catch (e) {
+          await depots.refuserAchat(achatId).catch(() => {});
+          console.error('Achat non créé :', e);
+          return repondre(502, { erreur: 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.' });
+        }
+      }
+
+      const suiviAchat = /^\/achats\/([A-Z0-9]+)$/.exec(chemin);
+      if (methode === 'GET' && suiviAchat) {
+        const a = await depots.lireAchat(suiviAchat[1]);
+        if (!a || a.user_id !== utilisateur.id) return repondre(404, { erreur: 'Achat introuvable.' });
+        const statut = await confirmerAchat(a.id).catch(() => a.statut);
+        const e = await depots.etatCompte(utilisateur.id, config.gratuit, config.premium);
+        return repondre(200, { statut, scans: a.scans, compte: compteDe(e) });
       }
 
       const suivi = /^\/paiements\/([A-Z0-9]+)$/.exec(chemin);

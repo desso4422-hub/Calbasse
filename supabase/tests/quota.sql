@@ -389,4 +389,46 @@ do $$ begin
 end $$;
 reset role;
 
+-- ——— Achats en ligne (SasPay) ———
+do $$
+declare u uuid := gen_random_uuid(); a text; r jsonb; solde integer;
+begin
+  insert into auth.users (id, email) values (u, 'achat@test.local');
+
+  a := public.creer_achat(u, 30, 600, 'achat@test.local');
+  if a !~ '^[A-Z0-9]{8,40}$' then raise exception 'référence d''achat mal formée : %', a; end if;
+  if (public.lire_achat(a)->>'statut') <> 'en_attente' then raise exception 'un achat naît en attente'; end if;
+  if public.solde_de(u) <> 0 then raise exception 'créer un achat ne doit rien créditer'; end if;
+
+  perform public.lier_session_achat(a, 'sess-1');
+  if (public.achat_par_session('sess-1')->>'id') <> a then raise exception 'achat introuvable par sa session'; end if;
+
+  -- Premier paiement confirmé : les scans arrivent.
+  r := public.valider_achat(a, 'tx-1', 585, 'XOF');
+  if r->>'statut' <> 'paye' then raise exception 'achat non validé : %', r; end if;
+  if (r->>'net')::int <> 585 then raise exception 'le montant net doit être gardé'; end if;
+  if public.solde_de(u) <> 30 then raise exception '30 scans attendus, % trouvés', public.solde_de(u); end if;
+
+  -- Le webhook arrive deux fois : le solde ne bouge plus.
+  perform public.valider_achat(a, 'tx-1', 585, 'XOF');
+  perform public.valider_achat(a, 'tx-1', 585, 'XOF');
+  if public.solde_de(u) <> 30 then raise exception 'achat crédité deux fois : % scans', public.solde_de(u); end if;
+  if (select count(*) from public.credits_mouvements where user_id = u and motif = 'saspay') <> 1
+    then raise exception 'un seul mouvement « saspay » attendu'; end if;
+
+  -- Un achat déjà payé ne se refuse pas.
+  perform public.refuser_achat(a);
+  if (public.lire_achat(a)->>'statut') <> 'paye' then raise exception 'un achat payé a été refusé après coup'; end if;
+
+  -- Un achat refusé ne crédite rien, et ne peut plus être validé ensuite.
+  a := public.creer_achat(u, 100, 1500, null);
+  perform public.refuser_achat(a);
+  if (public.lire_achat(a)->>'statut') <> 'echoue' then raise exception 'achat non refusé'; end if;
+  solde := public.solde_de(u);
+  perform public.valider_achat(a, 'tx-2', 1450, 'XOF');
+  if public.solde_de(u) <> solde then raise exception 'un achat refusé a crédité des scans'; end if;
+
+  delete from auth.users where id = u;
+end $$;
+
 select 'TOUS LES TESTS DE LA BASE PASSENT' as resultat;
