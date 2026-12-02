@@ -150,12 +150,14 @@ export default function Premium() {
         return;
       }
       if (r?.statut === 'echoue') {
-        setMessage('Le paiement n’est pas passé. Rien ne t’a été débité : tu peux réessayer.');
+        setMessage('Le paiement n’est pas allé au bout. Rien ne t’a été débité : tu peux réessayer.');
         return;
       }
       await new Promise((ok) => setTimeout(ok, 3000));
     }
-    setMessage('On n’a pas encore reçu la confirmation. Si tu as payé, tes scans arriveront tout seuls : rouvre cet écran dans une minute.');
+    // On ne sait pas trancher : SasPay laisse sa page ouverte après un échec, pour qu'on puisse
+    // réessayer. Le message doit donc couvrir les deux cas sans en affirmer un.
+    setMessage('Pas encore de confirmation. Si le paiement n’est pas passé, rien ne t’a été débité : réessaie. S’il est passé, tes scans arriveront tout seuls — rouvre cet écran dans une minute.');
   };
 
   const payer = async () => {
