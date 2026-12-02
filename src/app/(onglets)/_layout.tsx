@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Balayage } from '../../components/Balayage';
 import { Icone, type NomIcone } from '../../components/Icone';
 import { T } from '../../components/T';
 import { couleurs } from '../../theme';
@@ -88,7 +89,13 @@ function BarreOnglets({ state, navigateToTab }: BottomTabBarProps) {
 
 export default function LayoutOnglets() {
   return (
-    <Tabs tabBar={(props) => <BarreOnglets {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: couleurs.fond } }}>
+    <Tabs
+      tabBar={(props) => <BarreOnglets {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: couleurs.fond } }}
+      // Chaque section est posée dans le même détecteur de geste : on passe de l'une à l'autre
+      // en glissant le doigt, sans avoir à viser la barre du bas.
+      screenLayout={({ children }) => <Balayage>{children}</Balayage>}
+    >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="bilan" />
       <Tabs.Screen name="plats" />
