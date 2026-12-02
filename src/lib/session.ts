@@ -61,7 +61,9 @@ export function erreurAuth(statut: number, donnees: unknown): { code: CodeErreur
     return { code: 'trop_demandes', message: 'Trop de demandes. Attends une minute puis réessaie.' };
   }
   if (code === 'otp_disabled' || code === 'user_not_found' || /signups? not allowed|not found/.test(texte)) {
-    return { code: 'compte_inconnu', message: 'Aucun compte Calbasse avec cet e-mail. Vérifie l’adresse.' };
+    // Supabase répond « otp_disabled » aussi bien pour une adresse inconnue que pour une adresse
+    // dont la confirmation n'est jamais allée au bout : le message ne doit affirmer ni l'un ni l'autre.
+    return { code: 'compte_inconnu', message: 'On ne trouve pas de compte ouvert avec cet e-mail. Vérifie l’orthographe, sinon crée ton compte : tes scans en cours sont gardés.' };
   }
   if (code === 'email_address_invalid' || code === 'validation_failed' || /invalid.*email|email.*invalid/.test(texte)) {
     return { code: 'email_invalide', message: 'Cette adresse e-mail ne semble pas valide.' };

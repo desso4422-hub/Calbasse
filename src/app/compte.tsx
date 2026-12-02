@@ -87,6 +87,12 @@ export default function Compte() {
           setAvis('Tu as déjà un compte avec cette adresse. On t’y reconnecte : le code vient de partir, et tes données reviendront.');
           return;
         } catch (e2) {
+          // L'adresse est prise, mais aucun compte ne s'ouvre avec : sa confirmation n'est jamais
+          // allée au bout. Le dire franchement vaut mieux que renvoyer d'un message à l'autre.
+          if (e2 instanceof ErreurAuth && e2.motif === 'compte_inconnu') {
+            setErreur('Cette adresse est réservée par une inscription restée en route, et aucun compte ne s’ouvre avec. Écris-nous : on la libère et tu récupères tes scans.');
+            return;
+          }
           setErreur(message(e2, 'Envoi impossible. Réessaie.'));
           return;
         }
