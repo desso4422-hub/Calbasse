@@ -16,4 +16,14 @@ EAS_BUILD_PROFILE=testeurs node scripts/verifier-production.mjs
 
 rm -rf dist
 npx expo export --platform web
+
+# Les APK construits localement partent avec le site : les testeurs les téléchargent
+# depuis https://calbasse.expo.app/apk/… , sans qu'on ait à leur envoyer un fichier.
+if [ -f apk/calbasse-*-arm64.apk ] 2>/dev/null || ls apk/*.apk >/dev/null 2>&1; then
+  mkdir -p dist/apk
+  for f in apk/*-arm64.apk; do [ -e "$f" ] && cp "$f" dist/apk/calbasse.apk; done
+  for f in apk/*-arm32.apk; do [ -e "$f" ] && cp "$f" dist/apk/calbasse-vieux-telephone.apk; done
+  ls -la dist/apk
+fi
+
 npx --yes eas-cli@latest deploy --non-interactive "$@"
