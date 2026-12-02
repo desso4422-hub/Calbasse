@@ -15,7 +15,8 @@ eval "$(node -e '
   const env = require("./eas.json").build.testeurs.env;
   for (const [k, v] of Object.entries(env)) if (!process.env[k]) console.log(`export ${k}=${JSON.stringify(v)}`);
 ')"
-node scripts/verifier-production.mjs
+# Le garde-fou distingue les profils : « aucun » comme contact n'est toléré que pour les testeurs.
+EAS_BUILD_PROFILE=testeurs node scripts/verifier-production.mjs
 
 [ -d android ] || npx expo prebuild --platform android --no-install
 VERSION=$(node -p 'require("./app.json").expo.version')
