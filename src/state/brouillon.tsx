@@ -66,6 +66,9 @@ export function nouveauBrouillon(p: {
   jour?: string;
   heure?: string;
   cleAttente?: string;
+  /** Choisies avant le scan, sur l'écran de la photo */
+  portion?: Portion;
+  huile?: Huile;
 }): Brouillon {
   const maintenant = new Date();
   return {
@@ -75,8 +78,8 @@ export function nouveauBrouillon(p: {
     nom: p.nom,
     nomFixe: p.mode !== 'manuel',
     lignesBase: p.lignes,
-    portion: 'M',
-    huile: 'normal',
+    portion: p.portion ?? 'M',
+    huile: p.huile ?? 'normal',
     creneau: p.creneau ?? creneauPourHeure(maintenant),
     photoUri: p.photoUri,
     reconnu: p.reconnu,

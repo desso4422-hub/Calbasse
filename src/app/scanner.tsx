@@ -7,14 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Assiette } from '../components/Graphiques';
 import { Icone, type NomIcone } from '../components/Icone';
 import { T } from '../components/T';
-import { BoutonRond } from '../components/ui';
+import { BoutonRond, Segment } from '../components/ui';
 import { fonctions } from '../config';
 import { serveurConfigure } from '../services/api';
 import { preparerPhoto } from '../services/photo';
 import { garderPhoto } from '../services/photosEnAttente';
 import { ErreurCleVision, ErreurQuota, ErreurReconnaissance, ErreurReseau, reconnaissanceActive, reconnaitreRepas } from '../services/reconnaissance';
 import { nouveauBrouillon, useBrouillon } from '../state/brouillon';
-import { cleJour, heure } from '../lib/nutrition.ts';
+import { cleJour, heure, type Huile, type Portion } from '../lib/nutrition.ts';
 import { creneauPourHeure, nouvelId, scansRestants, soldeScans, useStore } from '../state/store';
 import { couleurs, polices } from '../theme';
 
@@ -30,8 +30,11 @@ export default function Scanner() {
   const [flash, setFlash] = useState(false);
   const [indice, setIndice] = useState('');
   const [analyse, setAnalyse] = useState(false);
-  // Photo choisie mais pas encore envoyée : on laisse le temps d'écrire ce qu'il y a dedans.
+  // Photo choisie mais pas encore envoyée : on laisse le temps de dire ce qu'il y a dedans,
+  // la taille de la portion et l'huile. Le résultat arrive donc déjà juste.
   const [photo, setPhoto] = useState<{ uri: string; width: number; height: number } | null>(null);
+  const [portion, setPortion] = useState<Portion>('M');
+  const [huile, setHuile] = useState<Huile>('normal');
 
   const restants = scansRestants(etat);
   const solde = soldeScans(etat);
@@ -67,6 +70,8 @@ export default function Scanner() {
         heure: heure(maintenant),
         creneau: creneauPourHeure(maintenant),
         indice: scan.indice,
+        portion,
+        huile,
         photoUri,
         photoBase64: photoUri ? undefined : scan.base64,
         statut: 'attente',
@@ -126,6 +131,8 @@ export default function Scanner() {
           scanId: r.scanId,
           inconnus: r.inconnus,
           remarque: r.remarque,
+          portion,
+          huile,
         }),
       );
       router.replace('/resultat');
@@ -260,7 +267,7 @@ export default function Scanner() {
           </View>
           <View style={{ backgroundColor: couleurs.nuit2, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 }}>
             <T g={600} taille={13} couleur={couleurs.sable}>
-              {photo ? 'Dis ce qu’il y a dedans, puis lance le scan' : 'Cadre l’assiette entière, vue de dessus'}
+              {photo ? 'Précise ce que tu manges, puis lance le scan' : 'Cadre l’assiette entière, vue de dessus'}
             </T>
           </View>
         </View>
@@ -291,6 +298,42 @@ export default function Scanner() {
             }}
           />
         </View>
+
+        {photo ? (
+          <View style={{ marginHorizontal: 25, marginTop: 16, gap: 14 }}>
+            <View style={{ gap: 8 }}>
+              <T g={700} taille={13} couleur={couleurs.sable}>
+                Quelle portion ?
+              </T>
+              <Segment<Portion>
+                ton="sombre"
+                options={[
+                  { valeur: 'S', titre: 'Petite' },
+                  { valeur: 'M', titre: 'Moyenne' },
+                  { valeur: 'L', titre: 'Grande' },
+                ]}
+                valeur={portion}
+                onChange={setPortion}
+              />
+            </View>
+            <View style={{ gap: 8 }}>
+              <T g={700} taille={13} couleur={couleurs.sable}>
+                Combien d’huile ?
+              </T>
+              <Segment<Huile>
+                ton="sombre"
+                icone="goutte"
+                options={[
+                  { valeur: 'peu', titre: 'Peu' },
+                  { valeur: 'normal', titre: 'Normal' },
+                  { valeur: 'beaucoup', titre: 'Beaucoup' },
+                ]}
+                valeur={huile}
+                onChange={setHuile}
+              />
+            </View>
+          </View>
+        ) : null}
 
         {erreur ? (
           <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 25, marginTop: 14, flexDirection: 'row', gap: 10, backgroundColor: couleurs.nuit2, borderRadius: 14, padding: 12, alignItems: 'flex-start' }}>

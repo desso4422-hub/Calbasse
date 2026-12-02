@@ -145,14 +145,25 @@ export function Segment<V extends string>({
   valeur,
   onChange,
   icone,
+  ton = 'clair',
 }: {
   options: { valeur: V; titre: string }[];
   valeur: V;
   onChange: (v: V) => void;
   icone?: NomIcone;
+  /** « sombre » pour les écrans nuit, comme le scanner. */
+  ton?: 'clair' | 'sombre';
 }) {
+  const sombre = ton === 'sombre';
+  const fond = sombre ? couleurs.nuit3 : couleurs.sable;
+  const choisi = sombre ? couleurs.sable : couleurs.encre;
+  const surChoisi = sombre ? couleurs.encre : couleurs.blanc;
+  const repos = sombre ? couleurs.sable : couleurs.encre;
   return (
-    <View style={{ flexDirection: 'row', gap: 4, backgroundColor: couleurs.sable, borderRadius: 15, padding: 4 }} accessibilityRole="radiogroup">
+    <View
+      style={{ flexDirection: 'row', gap: 4, backgroundColor: fond, borderRadius: 15, padding: 4, borderWidth: sombre ? 1 : 0, borderColor: couleurs.nuitTrait }}
+      accessibilityRole="radiogroup"
+    >
       {options.map((o) => {
         const actif = o.valeur === valeur;
         return (
@@ -165,15 +176,15 @@ export function Segment<V extends string>({
               flex: 1,
               height: 42,
               borderRadius: 11,
-              backgroundColor: actif ? couleurs.encre : 'transparent',
+              backgroundColor: actif ? choisi : 'transparent',
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 6,
             }}
           >
-            {icone ? <Icone nom={icone} taille={15} couleur={actif ? couleurs.blanc : couleurs.encre} epaisseur={2.4} /> : null}
-            <T g={700} taille={14} couleur={actif ? couleurs.blanc : couleurs.encre}>
+            {icone ? <Icone nom={icone} taille={15} couleur={actif ? surChoisi : repos} epaisseur={2.4} /> : null}
+            <T g={700} taille={14} couleur={actif ? surChoisi : repos}>
               {o.titre}
             </T>
           </Pressable>

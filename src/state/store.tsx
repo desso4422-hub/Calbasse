@@ -57,6 +57,9 @@ export type ScanEnAttente = {
   heure: string;
   creneau: Creneau;
   indice: string;
+  /** Portion et huile choisies avant le scan ; absentes des scans d'avant cette version */
+  portion?: Portion;
+  huile?: Huile;
   /** Photo gardée dans le dossier de l'app (null sur le web) */
   photoUri: string | null;
   /** Web uniquement : la photo elle-même */

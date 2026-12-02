@@ -31,6 +31,8 @@ export function CarteScanEnAttente({ scan }: { scan: Scan }) {
         jour: scan.jour,
         heure: scan.heure,
         cleAttente: scan.cle,
+        portion: scan.portion,
+        huile: scan.huile,
       }),
     );
     router.push('/resultat');
