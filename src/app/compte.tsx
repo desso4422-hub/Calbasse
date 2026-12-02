@@ -42,6 +42,7 @@ export default function Compte() {
   const [code, setCode] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [avis, setAvis] = useState<string | null>(null);
   const [attente, setAttente] = useState(0);
   const [bilan, setBilan] = useState<{ repas: number; premium: string | null; trouvee: boolean } | null>(null);
 
@@ -62,15 +63,34 @@ export default function Compte() {
   const local = { profil: etat.profil, repas: etat.repas };
   const message = (e: unknown, defaut: string) => (e instanceof ErreurAuth ? e.message : defaut);
 
+  const versLeCode = () => {
+    setEtape('code');
+    setCode('');
+    setAttente(60);
+  };
+
   const envoyerCode = async () => {
     setEnCours(true);
     setErreur(null);
+    setAvis(null);
     try {
       await (connexion ? demanderCodeConnexion(email) : demanderLiaison(email));
-      setEtape('code');
-      setCode('');
-      setAttente(60);
+      versLeCode();
     } catch (e) {
+      // Cette adresse a déjà un compte : réinstaller l'app mène tout droit ici. Plutôt que
+      // de refuser et de laisser chercher le bon bouton, on bascule en connexion.
+      if (!connexion && e instanceof ErreurAuth && e.motif === 'email_existe') {
+        try {
+          await demanderCodeConnexion(email);
+          setConnexion(true);
+          versLeCode();
+          setAvis('Tu as déjà un compte avec cette adresse. On t’y reconnecte : le code vient de partir, et tes données reviendront.');
+          return;
+        } catch (e2) {
+          setErreur(message(e2, 'Envoi impossible. Réessaie.'));
+          return;
+        }
+      }
       setErreur(message(e, 'Envoi impossible. Réessaie.'));
     } finally {
       setEnCours(false);
@@ -217,7 +237,7 @@ export default function Compte() {
         etape === 'email' ? (
           <>
             <Bouton titre="Recevoir un code par e-mail" icone="coche" onPress={envoyerCode} chargement={enCours} desactive={!emailValide(email)} />
-            <Bouton variante="lien" titre={connexion ? 'Je n’ai pas encore de compte : en créer un' : 'J’ai déjà un compte (nouveau téléphone)'} onPress={() => { setConnexion(!connexion); setErreur(null); }} />
+            <Bouton variante="lien" titre={connexion ? 'Je n’ai pas encore de compte : en créer un' : 'J’ai déjà un compte (nouveau téléphone)'} onPress={() => { setConnexion(!connexion); setErreur(null); setAvis(null); }} />
           </>
         ) : (
           <>
@@ -293,16 +313,20 @@ export default function Compte() {
         </>
       )}
 
+      {avis ? <Avis texte={avis} ton="bonne" /> : null}
       {erreur ? <Avis texte={erreur} /> : null}
     </Ecran>
   );
 }
 
-function Avis({ texte }: { texte: string }) {
+function Avis({ texte, ton = 'souci' }: { texte: string; ton?: 'souci' | 'bonne' }) {
+  const bonne = ton === 'bonne';
+  const fond = bonne ? couleurs.feuilleDouce : couleurs.terreDouce;
+  const encre = bonne ? couleurs.feuille : couleurs.terreFoncee;
   return (
-    <Carte style={{ backgroundColor: couleurs.terreDouce, borderWidth: 0, flexDirection: 'row', gap: 10 }}>
-      <Icone nom="info" taille={18} couleur={couleurs.terreFoncee} />
-      <T g={600} taille={13} interligne={1.4} couleur={couleurs.terreFoncee} style={{ flex: 1 }} accessibilityLiveRegion="polite">
+    <Carte style={{ backgroundColor: fond, borderWidth: 0, flexDirection: 'row', gap: 10 }}>
+      <Icone nom={bonne ? 'coche' : 'info'} taille={18} couleur={encre} />
+      <T g={600} taille={13} interligne={1.4} couleur={encre} style={{ flex: 1 }} accessibilityLiveRegion="polite">
         {texte}
       </T>
     </Carte>

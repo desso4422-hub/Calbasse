@@ -122,7 +122,7 @@ export default function Onboarding() {
         </T>
         <Bouton titre="Continuer" onPress={() => setEtape(2)} />
         {serveurConfigure && supabaseConfigure && !existant ? (
-          <Bouton variante="lien" titre="J’ai déjà un compte" onPress={() => router.push({ pathname: '/compte', params: { mode: 'connexion' } })} />
+          <Bouton variante="lien" titre="J’ai déjà un compte : récupérer mes données" onPress={() => router.push({ pathname: '/compte', params: { mode: 'connexion' } })} />
         ) : null}
       </>
     ) : etape === 2 ? (
