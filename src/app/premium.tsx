@@ -6,18 +6,22 @@ import { Icone } from '../components/Icone';
 import { T } from '../components/T';
 import { Bouton, BoutonRond, Carte, Ecran, Etiquette } from '../components/ui';
 import { codeComplet, formaterCode } from '../lib/code.ts';
+import { emailValide } from '../lib/sauvegarde.ts';
 import { lienWhatsApp } from '../lib/contact.ts';
 import { CONTACT, ECRIRE } from '../lib/mentions.ts';
 import { formater } from '../lib/nutrition.ts';
 import { serveurConfigure, type EtatCompteServeur } from '../services/api';
-import { chargerOffre, ErreurPaiement, lotsParDefaut, utiliserCode, type Lot, type Offre } from '../services/paiement';
+import { acheterLot, chargerOffre, ErreurPaiement, lotsParDefaut, suivreAchat, utiliserCode, type Lot, type Offre } from '../services/paiement';
 import { ecouterMeta, lireMeta, type MetaCompte } from '../services/sauvegarde';
 import { SCANS_BIENVENUE, SCANS_GRATUITS, soldeScans, useStore } from '../state/store';
 import { couleurs, polices } from '../theme';
 
 /**
- * Les scans s'achètent par lots, sans date limite. Le client paie en Mobile Money par WhatsApp,
- * reçoit un code, et le saisit ici : ses scans s'ajoutent à son solde.
+ * Les scans s'achètent par lots, sans date limite.
+ *
+ * Deux chemins, selon ce que le serveur annonce : le paiement dans l'app (Mobile Money ou carte,
+ * page SasPay, scans crédités tout seuls), ou l'ancien — payer par WhatsApp et saisir un code.
+ * Le second reste là tant que le premier n'est pas branché, et comme filet s'il tombe.
  */
 
 /** Saisie d'un code : le client paie en Mobile Money, tu lui envoies un code. */
@@ -110,6 +114,8 @@ export default function Premium() {
   const [choisi, setChoisi] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
   const [meta, setMeta] = useState<MetaCompte | null>(null);
+  const [email, setEmail] = useState('');
+  const [paiementEnCours, setPaiementEnCours] = useState(false);
 
   useEffect(() => {
     chargerOffre().then(setOffre);
@@ -124,6 +130,50 @@ export default function Premium() {
   const offerts = offre?.scansOfferts ?? SCANS_BIENVENUE;
   const illimite = etat.serveur?.illimite;
   const lien = lienWhatsApp(CONTACT, `Bonjour, je veux ${lot.scans} scans Calbasse (${formater(lot.prix)} FCFA).`);
+
+  // SasPay exige une adresse ; celle du compte sert d'office, sinon on la demande ici.
+  const achatEnLigne = !!offre?.achatEnLigne;
+  const adresse = (meta?.email ?? email).trim();
+  const adressePrete = emailValide(adresse);
+
+  /**
+   * Le client revient de la page de paiement. On ne le croit pas : on redemande au serveur, qui
+   * redemande à SasPay. Et on insiste un moment, parce que la confirmation de l'opérateur peut
+   * mettre quelques secondes — voire arriver après que le client a fermé la page.
+   */
+  const attendreLeVerdict = async (achatId: string) => {
+    for (let essai = 0; essai < 20; essai++) {
+      const r = await suivreAchat(achatId).catch(() => null);
+      if (r?.statut === 'paye') {
+        if (r.compte) dispatch({ type: 'majCompteServeur', compte: r.compte });
+        setMessage(`Paiement reçu. ${r.scans} scans ajoutés.`);
+        return;
+      }
+      if (r?.statut === 'echoue') {
+        setMessage('Le paiement n’est pas passé. Rien ne t’a été débité : tu peux réessayer.');
+        return;
+      }
+      await new Promise((ok) => setTimeout(ok, 3000));
+    }
+    setMessage('On n’a pas encore reçu la confirmation. Si tu as payé, tes scans arriveront tout seuls : rouvre cet écran dans une minute.');
+  };
+
+  const payer = async () => {
+    if (!adressePrete) {
+      setMessage('Mets ton e-mail : SasPay en a besoin pour le reçu.');
+      return;
+    }
+    setPaiementEnCours(true);
+    setMessage(null);
+    try {
+      const achat = await acheterLot(lot.scans, adresse, etat.profil?.prenom);
+      await attendreLeVerdict(achat.achatId);
+    } catch (e) {
+      setMessage(e instanceof ErreurPaiement ? e.message : 'Le paiement n’a pas pu démarrer. Réessaie.');
+    } finally {
+      setPaiementEnCours(false);
+    }
+  };
 
   const apresCode = (compte: EtatCompteServeur, scans: number) => {
     dispatch({ type: 'majCompteServeur', compte });
@@ -154,7 +204,15 @@ export default function Premium() {
               {message}
             </T>
           ) : null}
-          {lien ? (
+          {achatEnLigne ? (
+            <Bouton
+              titre={paiementEnCours ? 'Paiement en cours…' : `Payer ${formater(lot.prix)} F · ${lot.scans} scans`}
+              icone="eclair"
+              chargement={paiementEnCours}
+              desactive={!adressePrete}
+              onPress={payer}
+            />
+          ) : lien ? (
             <Bouton titre={`Acheter ${lot.scans} scans · ${formater(lot.prix)} F`} icone="telephone" onPress={() => Linking.openURL(lien).catch(() => {})} />
           ) : (
             <T g={600} taille={13} centre interligne={1.4}>
@@ -220,6 +278,30 @@ export default function Premium() {
         </View>
       )}
 
+      {achatEnLigne && !meta ? (
+        <View style={{ gap: 8 }}>
+          <T g={700} taille={13}>
+            Ton e-mail{' '}
+            <T g={500} taille={13} couleur={couleurs.encre2}>
+              (pour le reçu)
+            </T>
+          </T>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="toi@exemple.com"
+            placeholderTextColor="#B8A27F"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            accessibilityLabel="Ton adresse e-mail, pour le reçu"
+            style={{ height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: couleurs.traits, backgroundColor: couleurs.blanc, paddingHorizontal: 14, fontFamily: polices[600], fontSize: 16, color: couleurs.encre }}
+          />
+        </View>
+      ) : null}
+
       <Carte style={{ backgroundColor: couleurs.sable, borderWidth: 0, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icone nom="info" taille={18} couleur={couleurs.terreFoncee} />
@@ -228,9 +310,10 @@ export default function Premium() {
           </T>
         </View>
         <T taille={13} interligne={1.45}>
-          Tu paies en Mobile Money par WhatsApp, on t’envoie un code, tu le saisis ici et tes scans arrivent tout de suite. Un scan raté ou une photo sans nourriture ne te coûte rien.
+          {achatEnLigne
+            ? 'Tu choisis ton lot, tu paies en Mobile Money ou par carte, et tes scans arrivent tout de suite. Un scan raté ou une photo sans nourriture ne te coûte rien.'
+            : 'Tu paies en Mobile Money par WhatsApp, on t’envoie un code, tu le saisis ici et tes scans arrivent tout de suite. Un scan raté ou une photo sans nourriture ne te coûte rien.'}
         </T>
-
       </Carte>
 
       <SaisieCode onActive={apresCode} />

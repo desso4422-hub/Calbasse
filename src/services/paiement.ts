@@ -66,6 +66,8 @@ export async function suivrePaiement(transactionId: string): Promise<SuiviPaieme
 export type Offre = {
   /** Le paiement en ligne (CinetPay) est configuré côté serveur */
   paiement: boolean;
+  /** L'achat d'un lot en Mobile Money depuis l'app est branché (SasPay) */
+  achatEnLigne: boolean;
   tarifs: { mensuel: { prix: number; jours: number }; annuel: { prix: number; jours: number } };
   /** Les lots de scans en vente */
   lots: Lot[];
@@ -80,12 +82,13 @@ export async function chargerOffre(): Promise<Offre | null> {
   if (!serveurConfigure) return null;
   try {
     const r = (await appelApi('/sante')) as {
-      paiement?: boolean; tarifs?: Record<string, { montant: number; jours: number }>;
+      paiement?: boolean; achatEnLigne?: boolean; tarifs?: Record<string, { montant: number; jours: number }>;
       lots?: Lot[]; scansOfferts?: number; scansGratuits?: number; scansPremium?: number;
     };
     if (!r.tarifs?.mensuel || !r.tarifs?.annuel) return null;
     return {
       paiement: !!r.paiement,
+      achatEnLigne: !!r.achatEnLigne,
       tarifs: {
         mensuel: { prix: r.tarifs.mensuel.montant, jours: r.tarifs.mensuel.jours },
         annuel: { prix: r.tarifs.annuel.montant, jours: r.tarifs.annuel.jours },
@@ -98,6 +101,44 @@ export async function chargerOffre(): Promise<Offre | null> {
   } catch {
     return null;
   }
+}
+
+// ——— Acheter un lot de scans depuis l'app (SasPay) ———
+
+export type Achat = { achatId: string; urlPaiement: string; scans: number; montant: number };
+export type SuiviAchat = { statut: 'en_attente' | 'paye' | 'echoue'; scans: number; compte?: EtatCompteServeur };
+
+/**
+ * Ouvre la page de paiement de SasPay pour un lot. Rien n'est débité tant que le client n'a pas
+ * payé, et surtout : les scans ne sont crédités que par le serveur, après vérification.
+ *
+ * L'adresse sert au reçu de SasPay. Elle est obligatoire chez eux ; si le compte en a une, le
+ * serveur la reprend tout seul.
+ */
+export async function acheterLot(scans: number, email?: string, nom?: string): Promise<Achat> {
+  let achat: Achat;
+  try {
+    const r = await appelApi('/achats', { methode: 'POST', corps: { scans, email, nom } });
+    achat = { achatId: r.achatId as string, urlPaiement: r.urlPaiement as string, scans: r.scans as number, montant: r.montant as number };
+  } catch (e) {
+    throw new ErreurPaiement(e instanceof ErreurApi ? e.message : 'Le paiement n’a pas pu démarrer.');
+  }
+  // Page SasPay dans un navigateur intégré : le client y choisit son réseau et saisit son numéro.
+  await WebBrowser.openBrowserAsync(achat.urlPaiement).catch(() => {});
+  return achat;
+}
+
+/**
+ * Demande au serveur où en est l'achat. C'est lui qui redemande à SasPay : le retour du
+ * navigateur ne prouve rien, et un client qui ferme l'onglet est traité pareil.
+ */
+export async function suivreAchat(achatId: string): Promise<SuiviAchat> {
+  const r = await appelApi(`/achats/${achatId}`);
+  return {
+    statut: (r.statut as SuiviAchat['statut']) ?? 'en_attente',
+    scans: (r.scans as number) ?? 0,
+    compte: r.compte as EtatCompteServeur | undefined,
+  };
 }
 
 /** Ajoute les scans d'un lot avec le code reçu après un paiement Mobile Money. */
