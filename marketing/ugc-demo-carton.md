@@ -46,7 +46,12 @@ Image de départ : la capture de la référence. **Sans la photo du plat.**
 À partir de cette image, continuer le mouvement. Ne change ni le décor, ni le cadrage, ni la
 lumière : tout est déjà dans l'image.
 
-CAMÉRA : tenue à la main par quelqu'un debout sur la passerelle. Le cadre bouge légèrement.
+CAMÉRA : tenue à la main par une personne noire africaine debout sur la passerelle. Le cadre
+bouge légèrement.
+
+Si des mains apparaissent en bas du cadre, posées sur le garde-corps, ce sont celles de cette
+personne : des mains noires, à la peau foncée. Aucune main à peau claire n'apparaît dans le
+plan.
 
 SECONDE 0 À 2 : le camion avance vers le pont, sa pile de cartons dépasse la hauteur du pont.
 
@@ -109,6 +114,7 @@ Pas de texte à l'image, pas de sous-titres, pas de logo.
 | Le carton tombe hors du cadre | « Le carton atterrit exactement devant la caméra, entièrement visible dans le cadre. » |
 | Le plan 1 ne finit pas sur le carton | « Les deux dernières secondes ne montrent que le carton immobile au sol, net et entier. » |
 | Flow réinvente le décor | Retirer toute description de décor du prompt : l'image de départ suffit. |
+| Les mains sont blanches | « Les mains visibles sont noires, à la peau foncée. Aucune main à peau claire n'apparaît. » |
 | Le plat apparaît sans le carton | « L'assiette est à l'intérieur du carton et n'est visible qu'une fois les rabats ouverts. » |
 | Le téléphone arrive trop tard | « Le téléphone est déjà dans le cadre dès la quatrième seconde. » |
 | Le passant regarde la caméra | « Le passant ne regarde jamais la caméra, on ne voit que ses mains. » |
@@ -128,3 +134,6 @@ ffmpeg -i plan1.mp4 -i plan2.mp4 -filter_complex \
 
 Le reste ne change pas : `flow-carton.mp4` devient le champ `flow` de la configuration, et le
 montage trouve l'écran vert là où il se trouve.
+
+Flow rend parfois en 720 × 1280. Le montage agrandit alors l'image à 1080 × 1920, ce qui coûte
+un peu de netteté. Quand l'option existe, générer directement en 1080.
