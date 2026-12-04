@@ -13,7 +13,7 @@ import { useStore } from '../state/store';
 import { couleurs, polices } from '../theme';
 
 const objectifs: { id: Objectif; titre: string; texte: string; icone: NomIcone }[] = [
-  { id: 'masse', titre: 'Prendre de la masse', texte: 'Voir ce que pèse vraiment ton assiette, même avec le riz sauce de la dame.', icone: 'hausse' },
+  { id: 'masse', titre: 'Prendre du muscle', texte: 'Voir ce que pèse vraiment ton assiette, même avec le riz sauce de la dame.', icone: 'hausse' },
   { id: 'perte', titre: 'Perdre du poids', texte: 'Manger le plat de la famille, avec la bonne portion.', icone: 'baisse' },
   { id: 'forme', titre: 'Garder la forme', texte: 'Savoir si ton assiette est bonne pour toi, sans culpabiliser.', icone: 'coeur' },
 ];

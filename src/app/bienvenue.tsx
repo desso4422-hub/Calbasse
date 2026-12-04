@@ -4,6 +4,7 @@ import { Logo } from '../components/Graphiques';
 import { Icone, type NomIcone } from '../components/Icone';
 import { T } from '../components/T';
 import { Bouton, Ecran } from '../components/ui';
+import { SCANS_BIENVENUE } from '../state/store';
 import { couleurs } from '../theme';
 
 /**
@@ -27,8 +28,8 @@ const PREUVES: { icone: NomIcone; titre: string; texte: string }[] = [
   },
   {
     icone: 'eclair',
-    titre: 'Tu paies en Mobile Money',
-    texte: 'Par lots de scans, sans abonnement et sans date limite. Pas de carte bancaire.',
+    titre: `${SCANS_BIENVENUE} scans offerts à l’inscription`,
+    texte: 'Tu essaies avant de payer. Ensuite, des lots de scans en Mobile Money : sans abonnement, sans date limite.',
   },
 ];
 

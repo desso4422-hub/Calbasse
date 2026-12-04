@@ -15,7 +15,7 @@ import { modeReconnaissance } from '../../services/reconnaissance';
 import { scansRestants, soldeScans, useStore } from '../../state/store';
 import { couleurs } from '../../theme';
 
-const nomsObjectifs = { masse: 'Prendre de la masse', perte: 'Perdre du poids', forme: 'Garder la forme' };
+const nomsObjectifs = { masse: 'Prendre du muscle', perte: 'Perdre du poids', forme: 'Garder la forme' };
 
 function confirmer(titre: string, message: string, bouton: string, action: () => void) {
   if (Platform.OS === 'web') {
