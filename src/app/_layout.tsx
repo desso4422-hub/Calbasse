@@ -49,6 +49,7 @@ function Navigation() {
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: couleurs.fond } }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="bienvenue" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(onglets)" />
         <Stack.Screen name="scanner" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
