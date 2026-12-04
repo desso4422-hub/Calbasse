@@ -95,7 +95,7 @@ export const SCANS_GRATUITS = 1;
 /** Ancien forfait à durée : gardé pour les codes déjà vendus */
 export const SCANS_PREMIUM = 10;
 /** Scans offerts une fois, à la création d'un compte avec e-mail */
-export const SCANS_BIENVENUE = 20;
+export const SCANS_BIENVENUE = 5;
 
 const etatInitial: Etat = {
   version: 1,

@@ -8,6 +8,7 @@ import { T } from '../../components/T';
 import { CarteScanEnAttente } from '../../components/ScanEnAttente';
 import { Ecran } from '../../components/ui';
 import { serveurConfigure } from '../../services/api';
+import { chargerOffre } from '../../services/paiement';
 import { ecouterMeta, lireMeta } from '../../services/sauvegarde';
 import { fonctions } from '../../config';
 import {
@@ -41,8 +42,12 @@ export default function Aujourdhui() {
   const estAujourdhui = jour === cleAujourdhui;
   // L'offre « scans offerts » ne s'affiche que tant que le compte n'est pas sauvegardé
   const [compteSauvegarde, setCompteSauvegarde] = useState(true);
+  // Le nombre de scans offerts se règle sur le serveur : la promesse affichée ici doit le suivre,
+  // sinon on annonce un chiffre que le compte ne recevra pas.
+  const [offerts, setOfferts] = useState(SCANS_BIENVENUE);
   useEffect(() => {
     lireMeta().then((m) => setCompteSauvegarde(!!m));
+    chargerOffre().then((o) => o && setOfferts(o.scansOfferts));
     return ecouterMeta((m) => setCompteSauvegarde(!!m));
   }, []);
 
@@ -201,7 +206,7 @@ export default function Aujourdhui() {
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <T g={800} taille={15}>
-              {SCANS_BIENVENUE} scans offerts
+              {offerts} scans offerts
             </T>
             <T taille={12} interligne={1.4} couleur={couleurs.encre2}>
               Sauvegarde ton compte avec ton e-mail{'\u00A0'}
