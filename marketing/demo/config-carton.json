@@ -10,8 +10,8 @@
     1265
   ],
   "t_camera": 4.0,
-  "duree_cadrage": 0.8,
-  "duree_envoi": 0.7,
+  "duree_cadrage": 0.7,
+  "duree_envoi": 0.6,
   "t_resultat": 18.3,
   "duree_arret": 0.4,
   "t_defilement": 20.2,
@@ -25,22 +25,22 @@
   "textes": [
     {
       "de": 0.0,
-      "a": 5.0,
+      "a": 3.3,
       "texte": "Un camion perd un carton"
     },
     {
-      "de": 5.0,
-      "a": 9.6,
+      "de": 3.3,
+      "a": 6.4,
       "texte": "Qu'est-ce qu'il y a dedans ?"
     },
     {
-      "de": 9.6,
-      "a": 13.4,
+      "de": 6.4,
+      "a": 8.9,
       "texte": "Un plat. Mais il vaut combien ?"
     },
     {
-      "de": 13.4,
-      "a": 20.0,
+      "de": 8.9,
+      "a": 14.0,
       "texte": "Calbasse te dit tout",
       "bas": true
     }
