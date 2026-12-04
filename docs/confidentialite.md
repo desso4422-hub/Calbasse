@@ -12,7 +12,9 @@ Calbasse est une application de suivi nutritionnel pour l’Afrique de l’Ouest
 
 Tes photos de plats. Quand tu scannes un plat, la photo est réduite puis envoyée à notre serveur, qui la transmet à un service d’analyse d’image (RodiumAI) fonctionnant avec un modèle d’intelligence artificielle de Google (Gemini). Calbasse ne conserve pas tes photos.
 
-Ton compte. Au premier lancement, l’app crée un compte anonyme : sans nom, sans e-mail, sans numéro de téléphone, seulement un identifiant aléatoire. Si tu choisis « Sauvegarder mon compte », tu y ajoutes ton adresse e-mail (confirmée par un code) : elle sert uniquement à te reconnaître et à t’envoyer ce code.
+Ton compte. Au premier lancement, l’app crée un compte anonyme : seulement un identifiant aléatoire, sans mot de passe. Si tu choisis « Sauvegarder mon compte », tu y ajoutes ton adresse e-mail (confirmée par un code) : elle sert uniquement à te reconnaître et à t’envoyer ce code.
+
+Ton prénom et ton numéro de téléphone. Tu les donnes à l’inscription, et ils sont envoyés à notre serveur. Ils servent à te répondre si tu as un souci, à t’aider à récupérer ton compte, et à te prévenir d’un changement important. Nous ne t’envoyons pas de publicité et ne donnons ton numéro à personne.
 
 Tes scans. Pour chaque analyse, nous gardons la date, les aliments reconnus avec leurs quantités et la durée de l’analyse. Cela sert à compter tes scans du jour.
 
@@ -20,7 +22,7 @@ Tes corrections et signalements. Quand tu changes un aliment proposé, ou que tu
 
 ## Ce qui reste sur ton téléphone
 
-Tant que tu ne sauvegardes pas ton compte, ton prénom, ton âge, ton poids, ta taille, ton objectif, tes repas et ton historique restent sur ton téléphone : ils ne sont pas envoyés à nos serveurs, et si tu perds ton téléphone, ils sont perdus.
+Tant que tu ne sauvegardes pas ton compte, ton âge, ton poids, ta taille, ton objectif, tes repas et ton historique restent sur ton téléphone : ils ne sont pas envoyés à nos serveurs, et si tu perds ton téléphone, ils sont perdus. Seuls ton prénom et ton numéro partent, pour pouvoir te joindre.
 
 Si tu sauvegardes ton compte avec ton e-mail, ces informations (profil et repas, sans les photos) sont aussi copiées sur nos serveurs, pour que tu les retrouves sur un nouveau téléphone. Ce sont des informations liées à ta santé : elles ne sont utilisées que pour te les rendre, jamais pour te cibler ni être revendues. Tu peux te déconnecter ou tout supprimer à tout moment.
 
@@ -34,7 +36,7 @@ Nos prestataires techniques : Supabase (hébergement de la base de données et d
 
 ## Combien de temps
 
-Tes scans, corrections, signalements et ta sauvegarde en ligne sont gardés tant que ton compte existe. Quand tu supprimes ton compte, ils sont effacés avec lui. Nous gardons seulement une empreinte de ton adresse e-mail, impossible à relire, pour que les scans offerts à l’inscription ne soient donnés qu’une fois par adresse.
+Tes scans, corrections, signalements, ton numéro et ta sauvegarde en ligne sont gardés tant que ton compte existe. Quand tu supprimes ton compte, ils sont effacés avec lui. Nous gardons seulement une empreinte de ton adresse e-mail, impossible à relire, pour que les scans offerts à l’inscription ne soient donnés qu’une fois par adresse.
 
 ## Tes droits
 

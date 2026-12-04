@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { creerGestionnaire, type Achat, type Depots, type Paiement, type Premium, type Reservation } from './core.ts';
+import { creerGestionnaire, numeroNormalise, type Achat, type Depots, type Paiement, type Premium, type Reservation } from './core.ts';
 import { creerVision, ErreurVision, RefusModele, ReponseIllisible, type Vision } from './rodium.ts';
 import type { ResultatScan } from '../_shared/vision.ts';
 import type { ConfigCinetPay } from './cinetpay.ts';
@@ -28,7 +28,7 @@ function fauxFetch(reponses: { statut: number; corps: object }[]) {
 }
 
 type Appels = {
-  reserver: unknown[][]; terminer: unknown[][]; echouer: unknown[][]; corrections: unknown[][]; signalements: unknown[][]; supprimes: string[];
+  reserver: unknown[][]; terminer: unknown[][]; echouer: unknown[][]; corrections: unknown[][]; signalements: unknown[][]; contacts: unknown[][]; supprimes: string[];
   codes: unknown[][]; paiementsCrees: unknown[][]; valides: unknown[][]; refuses: string[];
   achatsCrees: unknown[][]; achatsValides: unknown[][]; achatsRefuses: string[]; credits: number;
 };
@@ -40,7 +40,7 @@ type Options = {
 
 /** Une fausse base : reproduit les règles du SQL en mémoire (un compte, une limite par jour). */
 function fauxDepots(opts: Options = {}) {
-  const appels: Appels = { reserver: [], terminer: [], echouer: [], corrections: [], signalements: [], supprimes: [], codes: [], paiementsCrees: [], valides: [], refuses: [], achatsCrees: [], achatsValides: [], achatsRefuses: [], credits: 0 };
+  const appels: Appels = { reserver: [], terminer: [], echouer: [], corrections: [], signalements: [], contacts: [], supprimes: [], codes: [], paiementsCrees: [], valides: [], refuses: [], achatsCrees: [], achatsValides: [], achatsRefuses: [], credits: 0 };
   const achats: Record<string, Achat> = { ...(opts.achats ?? {}) };
   const paiements = { ...(opts.paiements ?? {}) };
   const sauvegardes = new Map<string, { revision: number; donnees: unknown }>();
@@ -103,6 +103,7 @@ function fauxDepots(opts: Options = {}) {
     async refuserAchat(id) { appels.achatsRefuses.push(id); if (achats[id]?.statut === 'en_attente') achats[id].statut = 'echoue'; },
     async enregistrerCorrection(id, c) { appels.corrections.push([id, c]); return (opts.scansDe ?? { 'scan-1': 'u1' })[c.scanId] === id; },
     async enregistrerSignalement(...a) { appels.signalements.push(a); },
+    async enregistrerContact(...a) { appels.contacts.push(a); },
     async supprimerCompte(id) { appels.supprimes.push(id); },
   };
   return { depots, appels };
@@ -301,6 +302,28 @@ test('corrections : enregistrées pour son propre scan seulement', async () => {
   const autre = await appeler('POST', '/corrections', { scanId: 'scan-1', proposees: [], finales: [] }, 'jeton-autre');
   assert.equal(autre.status, 404, 'le scan d’un autre n’est pas corrigeable');
   assert.equal((await appeler('POST', '/corrections', { scanId: 'scan-1' })).status, 400);
+});
+
+test('numéro : nettoyé, 00 devient +, le reste refusé', () => {
+  assert.equal(numeroNormalise('+229 01 57 48 44 58'), '+2290157484458');
+  assert.equal(numeroNormalise('00229-01.57.48.44.58'), '+2290157484458');
+  assert.equal(numeroNormalise('(97) 12 34 56'), '97123456');
+  assert.equal(numeroNormalise('97 12 34'), null);
+  assert.equal(numeroNormalise('97 12 34 56 78 90 12 34 56'), null);
+  assert.equal(numeroNormalise('appelle-moi'), null);
+  assert.equal(numeroNormalise(42), null);
+});
+
+test('contact : le numéro est normalisé avant d’être enregistré', async () => {
+  const { appeler, appels } = appli();
+  const r = await appeler('POST', '/contact', { telephone: ' 00229 01 57 48 44 58 ', prenom: '  Arnaud  ' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(appels.contacts[0], ['u1', { prenom: 'Arnaud', telephone: '+2290157484458' }]);
+  assert.equal((await appeler('POST', '/contact', { telephone: '123' })).status, 400);
+  assert.equal((await appeler('POST', '/contact', {})).status, 400);
+  // Sans prénom, on enregistre quand même : c'est le numéro qui compte
+  await appeler('POST', '/contact', { telephone: '97123456' });
+  assert.deepEqual(appels.contacts[1], ['u1', { prenom: null, telephone: '97123456' }]);
 });
 
 test('signalements : validés puis enregistrés', async () => {

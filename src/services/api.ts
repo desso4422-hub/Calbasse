@@ -151,6 +151,21 @@ export async function supprimerCompteServeur(): Promise<void> {
   await oublierSession();
 }
 
+/**
+ * Le numéro donné à l'inscription, pour qu'on puisse joindre la personne. Renvoie vrai quand le
+ * serveur l'a bien reçu : tant que c'est faux, l'app réessaiera à la prochaine ouverture.
+ */
+export async function envoyerContact(c: { telephone: string; prenom?: string }): Promise<boolean> {
+  if (!serveurConfigure) return false;
+  try {
+    await appelApi('/contact', { methode: 'POST', corps: c, delaiMs: 10_000 });
+    return true;
+  } catch (e) {
+    // Un numéro que le serveur refuse ne passera jamais : inutile de réessayer à chaque ouverture.
+    return e instanceof ErreurApi && e.statut === 400;
+  }
+}
+
 /** « Un chiffre me semble faux » : remonte au nutritionniste. Sans réseau, on laisse tomber : le signalement local reste. */
 export function envoyerSignalement(s: { jour: string; alimentId: string; repasNom: string }) {
   if (!serveurConfigure) return;

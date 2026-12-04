@@ -5,7 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 import { clientsDemo, type ClientCoach } from '../lib/coach.ts';
-import type { EtatCompteServeur } from '../services/api';
+import { envoyerContact, type EtatCompteServeur } from '../services/api';
 import { ajouterJours, calculerCibles, cleJour, heure, type Cibles, type Huile, type Mesures, type Portion } from '../lib/nutrition.ts';
 import { trouverPlat, type LigneRepas } from '../lib/plats.ts';
 
@@ -42,6 +42,8 @@ export type Repas = {
 
 export type Profil = {
   prenom: string;
+  /** Numéro donné à l'inscription, pour qu'on puisse joindre la personne (absent des vieux profils) */
+  telephone?: string;
   mesures: Mesures;
   cibles: Cibles;
 };
@@ -88,6 +90,8 @@ export type Etat = {
   /** Dernier état du compte renvoyé par le serveur (il fait foi pour Premium et les scans) */
   serveur?: { jour: string; scansRestants: number; limite: number; solde?: number; gratuitsRestants?: number; illimite?: boolean; telephone?: string | null };
   scansEnAttente?: ScanEnAttente[];
+  /** Le numéro que le serveur a bien reçu. Différent de celui du profil = il reste à envoyer. */
+  contactEnvoye?: string;
 };
 
 /** Scans offerts chaque jour, sans rien acheter */
@@ -109,7 +113,8 @@ const etatInitial: Etat = {
 
 type Action =
   | { type: 'hydrater'; etat: Etat }
-  | { type: 'definirProfil'; prenom: string; mesures: Mesures }
+  | { type: 'definirProfil'; prenom: string; telephone?: string; mesures: Mesures }
+  | { type: 'contactEnvoye'; telephone: string }
   | { type: 'enregistrerRepas'; repas: Repas }
   | { type: 'supprimerRepas'; id: string }
   | { type: 'compterScan' }
@@ -133,8 +138,10 @@ function reducteur(etat: Etat, action: Action): Etat {
     case 'definirProfil':
       return {
         ...etat,
-        profil: { prenom: action.prenom, mesures: action.mesures, cibles: calculerCibles(action.mesures) },
+        profil: { prenom: action.prenom, telephone: action.telephone, mesures: action.mesures, cibles: calculerCibles(action.mesures) },
       };
+    case 'contactEnvoye':
+      return { ...etat, contactEnvoye: action.telephone };
     case 'enregistrerRepas': {
       const autres = etat.repas.filter((r) => r.id !== action.repas.id);
       return { ...etat, repas: [...autres, action.repas] };
@@ -241,6 +248,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!pret) return;
     AsyncStorage.setItem(CLE, JSON.stringify(etat)).catch(() => {});
   }, [etat, pret]);
+
+  // Le numéro part une seule fois, et repart à chaque ouverture tant que le serveur ne l'a pas
+  // confirmé : quelqu'un qui s'inscrit sans réseau n'est pas perdu pour autant.
+  const telephone = etat.profil?.telephone;
+  const prenom = etat.profil?.prenom;
+  useEffect(() => {
+    if (!pret || !telephone || etat.contactEnvoye === telephone) return;
+    envoyerContact({ telephone, prenom }).then((ok) => {
+      if (ok) dispatch({ type: 'contactEnvoye', telephone });
+    });
+  }, [pret, telephone, prenom, etat.contactEnvoye]);
 
   const valeur = useMemo(() => ({ etat, pret, dispatch }), [etat, pret]);
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;

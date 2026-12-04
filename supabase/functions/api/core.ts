@@ -94,6 +94,7 @@ export type Depots = {
   /** false si ce scan n'appartient pas à cet utilisateur */
   enregistrerCorrection(id: string, c: { scanId: string; proposees: unknown; finales: unknown }): Promise<boolean>;
   enregistrerSignalement(id: string, s: { jour: string; alimentId: string; repasNom: string | null }): Promise<void>;
+  enregistrerContact(id: string, c: { prenom: string | null; telephone: string }): Promise<void>;
   supprimerCompte(id: string): Promise<void>;
 };
 
@@ -145,6 +146,21 @@ const compteDe = (e: EtatScans) => ({
   telephone: null,
 });
 const PLANS: Plan[] = ['mensuel', 'annuel'];
+
+/**
+ * Le numéro tel qu'il est stocké : un « + » facultatif, puis 8 à 15 chiffres. Les espaces, points,
+ * tirets et parenthèses de la saisie sautent, et « 00229… » devient « +229… ». null si ce n'est pas
+ * un numéro — la contrainte de la table dit exactement la même chose, en dernier rempart.
+ */
+export function numeroNormalise(brut: unknown): string | null {
+  if (typeof brut !== 'string') return null;
+  let t = brut.replace(/[^\d+]/g, '');
+  if (t.startsWith('00')) t = `+${t.slice(2)}`;
+  const avecPlus = t.startsWith('+');
+  const chiffres = t.replace(/\+/g, '');
+  if (!/^\d{8,15}$/.test(chiffres)) return null;
+  return avecPlus ? `+${chiffres}` : chiffres;
+}
 
 async function lireCorps(req: Request): Promise<Record<string, unknown> | null> {
   if (Number(req.headers.get('content-length') ?? 0) > TAILLE_MAX_CORPS) return null;
@@ -339,6 +355,15 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
           return repondre(400, { erreur: 'Requête illisible.' });
         }
         await depots.enregistrerSignalement(utilisateur.id, { jour: s.jour, alimentId: s.alimentId, repasNom: typeof s.repasNom === 'string' ? s.repasNom.slice(0, 200) : null });
+        return repondre(200, { ok: true });
+      }
+
+      if (methode === 'POST' && chemin === '/contact') {
+        const c = await lireCorps(req);
+        const telephone = numeroNormalise(c?.telephone);
+        if (!telephone) return repondre(400, { erreur: 'Numéro illisible.', code: 'numero' });
+        const prenom = typeof c?.prenom === 'string' && c.prenom.trim() ? c.prenom.trim().slice(0, 80) : null;
+        await depots.enregistrerContact(utilisateur.id, { prenom, telephone });
         return repondre(200, { ok: true });
       }
 

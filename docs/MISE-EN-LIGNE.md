@@ -98,3 +98,17 @@ Dans **Edge Functions → api → Logs**, une ligne `ALERTE service de vision` s
 - Changer les limites ou les prix : Supabase → Edge Functions → Secrets (voir le tableau ci-dessus).
 - Offrir un mois à quelqu'un : crée-lui un code. Pour activer directement un compte connu : `select activer_abonnement('<identifiant>', 'mensuel', 30, 'manuel');`
 - Supprimer un utilisateur et ses données : Supabase → Authentication → Users → Delete user (tout part avec lui).
+
+## Lire les numéros des inscrits
+
+La migration `6-numeros-de-telephone.sql` ajoute la table `contacts` : une ligne par personne, avec
+son prénom et son numéro, remplie à l'inscription. Dans Supabase → SQL Editor :
+
+```sql
+select prenom, telephone, cree_le
+from public.contacts
+order by cree_le desc;
+```
+
+Les numéros sont normalisés (`+2290157484458`), donc collables tels quels dans WhatsApp. Supprimer
+son compte depuis l'app efface aussi sa ligne ici.

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { TextInput, View, Pressable } from 'react-native';
+import { TextInput, View, Pressable, type ViewStyle } from 'react-native';
 import { Logo } from '../components/Graphiques';
 import { Icone, type NomIcone } from '../components/Icone';
 import { Macros } from '../components/Macros';
@@ -38,12 +38,28 @@ function enCentimetres(taille: string) {
   return Math.round(t * 100);
 }
 
+/**
+ * Le numéro tel qu'il part au serveur : un « + » facultatif, puis 8 à 15 chiffres. Même règle que
+ * `numeroNormalise` de la fonction serveur — si l'un accepte, l'autre accepte.
+ */
+export function numeroNormalise(brut: string): string | null {
+  let t = brut.replace(/[^\d+]/g, '');
+  if (t.startsWith('00')) t = `+${t.slice(2)}`;
+  const avecPlus = t.startsWith('+');
+  const chiffres = t.replace(/\+/g, '');
+  if (!/^\d{8,15}$/.test(chiffres)) return null;
+  return avecPlus ? `+${chiffres}` : chiffres;
+}
+
 /** Ce qui cloche dans chaque champ, dit simplement, avec la façon de corriger. */
-function controler(age: string, poids: string, taille: string) {
+function controler(age: string, poids: string, taille: string, telephone: string) {
   const a = nombre(age);
   const p = nombre(poids);
   const t = nombre(taille);
-  const e: { age?: string; poids?: string; taille?: string } = {};
+  const e: { age?: string; poids?: string; taille?: string; telephone?: string } = {};
+
+  if (telephone.trim() === '') e.telephone = 'Mets ton numéro : c’est par là qu’on t’aide si ça coince.';
+  else if (!numeroNormalise(telephone)) e.telephone = 'Écris ton numéro en chiffres, avec l’indicatif : par exemple +229 01 57 48 44 58.';
 
   if (age.trim() === '') e.age = 'Mets ton âge, en années.';
   else if (!Number.isFinite(a)) e.age = 'Écris ton âge en chiffres, par exemple 25.';
@@ -70,6 +86,7 @@ export default function Onboarding() {
   const [etape, setEtape] = useState(1);
   const [objectif, setObjectif] = useState<Objectif>(existant?.mesures.objectif ?? 'masse');
   const [prenom, setPrenom] = useState(existant?.prenom ?? '');
+  const [telephone, setTelephone] = useState(existant?.telephone ?? '');
   const [sexe, setSexe] = useState<Sexe>(existant?.mesures.sexe ?? 'homme');
   const [age, setAge] = useState(existant ? String(existant.mesures.age) : '');
   const [poids, setPoids] = useState(existant ? String(existant.mesures.poidsKg) : '');
@@ -80,11 +97,11 @@ export default function Onboarding() {
   const [quittes, setQuittes] = useState<Record<string, boolean>>({});
   const [verifier, setVerifier] = useState(false);
 
-  const erreurs = useMemo(() => controler(age, poids, taille), [age, poids, taille]);
-  const premiereErreur = (['age', 'poids', 'taille'] as const).find((c) => erreurs[c]);
+  const erreurs = useMemo(() => controler(age, poids, taille, telephone), [age, poids, taille, telephone]);
+  const premiereErreur = (['telephone', 'age', 'poids', 'taille'] as const).find((c) => erreurs[c]);
 
   const mesures: Mesures | null = useMemo(() => {
-    if (erreurs.age || erreurs.poids || erreurs.taille) return null;
+    if (erreurs.age || erreurs.poids || erreurs.taille || erreurs.telephone) return null;
     return {
       sexe,
       age: nombre(age),
@@ -109,7 +126,7 @@ export default function Onboarding() {
 
   const terminer = () => {
     if (!mesures) return;
-    dispatch({ type: 'definirProfil', prenom: prenom.trim(), mesures });
+    dispatch({ type: 'definirProfil', prenom: prenom.trim(), telephone: numeroNormalise(telephone) ?? undefined, mesures });
     if (router.canGoBack() && existant) router.back();
     else router.replace('/(onglets)');
   };
@@ -221,6 +238,16 @@ export default function Onboarding() {
             </T>
           </View>
           <Champ label="Ton prénom" valeur={prenom} onChange={setPrenom} placeholder="ex. Arnaud" />
+          <Champ
+            label="Ton numéro de téléphone"
+            valeur={telephone}
+            onChange={setTelephone}
+            placeholder="+229 01 57 48 44 58"
+            telephone
+            aide="Pour t’écrire sur WhatsApp si tu as un souci, ou si ton compte doit être récupéré. On ne le donne à personne."
+            erreur={(verifier || quittes.telephone) && erreurs.telephone ? erreurs.telephone : undefined}
+            onBlur={() => setQuittes((q) => ({ ...q, telephone: true }))}
+          />
           <View style={{ gap: 8 }}>
             <T g={700} taille={13}>
               Tu es
@@ -236,6 +263,7 @@ export default function Onboarding() {
           </View>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             <Champ
+              style={{ flex: 1 }}
               label="Âge"
               valeur={age}
               onChange={setAge}
@@ -246,6 +274,7 @@ export default function Onboarding() {
               onBlur={() => setQuittes((q) => ({ ...q, age: true }))}
             />
             <Champ
+              style={{ flex: 1 }}
               label="Poids"
               valeur={poids}
               onChange={setPoids}
@@ -256,6 +285,7 @@ export default function Onboarding() {
               onBlur={() => setQuittes((q) => ({ ...q, poids: true }))}
             />
             <Champ
+              style={{ flex: 1 }}
               label="Taille"
               valeur={taille}
               onChange={setTaille}
@@ -334,8 +364,11 @@ function Champ({
   placeholder,
   unite,
   nombre: estNombre,
+  telephone: estTelephone,
+  aide,
   erreur,
   onBlur,
+  style,
   correction,
   onCorriger,
 }: {
@@ -345,14 +378,19 @@ function Champ({
   placeholder?: string;
   unite?: string;
   nombre?: boolean;
+  telephone?: boolean;
+  /** Une ligne sous le champ qui dit à quoi il sert, quand ce n'est pas évident. */
+  aide?: string;
   erreur?: string;
   onBlur?: () => void;
+  /** flex: 1 quand le champ partage une rangée avec d'autres ; rien en pleine largeur. */
+  style?: ViewStyle;
   /** Valeur corrigée proposée (taille écrite en mètres), s'il y en a une. */
   correction?: number | null;
   onCorriger?: () => void;
 }) {
   return (
-    <View style={{ flex: 1, gap: 8 }}>
+    <View style={[{ gap: 8 }, style]}>
       <T g={700} taille={13} couleur={erreur ? couleurs.alerte : couleurs.encre}>
         {label}
       </T>
@@ -374,8 +412,10 @@ function Champ({
           onBlur={onBlur}
           placeholder={placeholder}
           placeholderTextColor="#B8A27F"
-          keyboardType={estNombre ? 'decimal-pad' : 'default'}
-          autoCapitalize={estNombre ? 'none' : 'words'}
+          keyboardType={estTelephone ? 'phone-pad' : estNombre ? 'decimal-pad' : 'default'}
+          autoCapitalize={estNombre || estTelephone ? 'none' : 'words'}
+          autoComplete={estTelephone ? 'tel' : undefined}
+          textContentType={estTelephone ? 'telephoneNumber' : undefined}
           accessibilityLabel={label}
           accessibilityHint={erreur}
           style={{ flex: 1, minWidth: 0, fontFamily: polices[600], fontSize: 16, color: couleurs.encre, height: '100%' }}
@@ -386,6 +426,11 @@ function Champ({
           </T>
         ) : null}
       </View>
+      {aide && !erreur ? (
+        <T taille={12} couleur={couleurs.encre2} interligne={1.4}>
+          {aide}
+        </T>
+      ) : null}
       {erreur ? (
         <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
           <T g={600} taille={12} couleur={couleurs.alerte} interligne={1.35}>

@@ -142,6 +142,13 @@ const depots: Depots = {
     verifier(await supabase.from('corrections').upsert({ user_id: id, scan_id: c.scanId, proposees: c.proposees, finales: c.finales }, { onConflict: 'scan_id' }));
     return true;
   },
+  async enregistrerContact(id, c) {
+    verifier(
+      await supabase
+        .from('contacts')
+        .upsert({ user_id: id, prenom: c.prenom, telephone: c.telephone, maj_le: new Date().toISOString() }, { onConflict: 'user_id' }),
+    );
+  },
   async enregistrerSignalement(id, s) {
     verifier(
       await supabase
