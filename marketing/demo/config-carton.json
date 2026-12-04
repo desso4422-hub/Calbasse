@@ -1,0 +1,48 @@
+{
+  "flow": "flow-carton.mp4",
+  "enregistrement": "ecran-carton.mp4",
+  "photo": "plat-carton.jpg",
+  "sortie": "demo-carton.mp4",
+  "apercu": [
+    65,
+    320,
+    1014,
+    1265
+  ],
+  "t_camera": 4.0,
+  "duree_cadrage": 0.8,
+  "duree_envoi": 0.7,
+  "t_resultat": 18.3,
+  "duree_arret": 0.4,
+  "t_defilement": 20.2,
+  "vitesse_resultat": 0.9,
+  "duree_resultat": 2.4,
+  "t_final": 21.6,
+  "duree_finale": 2.5,
+  "zoom_final": 1.7,
+  "duree_zoom": 1.3,
+  "ralenti": 0.65,
+  "textes": [
+    {
+      "de": 0.0,
+      "a": 5.0,
+      "texte": "Un camion perd un carton"
+    },
+    {
+      "de": 5.0,
+      "a": 9.6,
+      "texte": "Qu'est-ce qu'il y a dedans ?"
+    },
+    {
+      "de": 9.6,
+      "a": 13.4,
+      "texte": "Un plat. Mais il vaut combien ?"
+    },
+    {
+      "de": 13.4,
+      "a": 20.0,
+      "texte": "Calbasse te dit tout",
+      "bas": true
+    }
+  ]
+}
