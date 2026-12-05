@@ -23,8 +23,9 @@ EPAISSEUR = 6
 HALO = 30
 
 T_A_DEBUT, T_A_FIN = 0.70, 3.40         # plan balance
-T_B_FIN = 5.60                          # plan scan
-DUREE_BALAYAGE = 1.80                   # le balayage demarre des la premiere image
+T_B_FIN = 6.40                          # plan scan
+DUREE_BALAYAGE = 2.80                   # le balayage demarre des la premiere image
+DUREE_BALANCE = 1.00                    # le plat se pose vite, puis la balance se fige
 
 # Ce qu'affiche la balance selon l'instant du plan balance.
 PESEE = [(0.95, "0"), (1.05, "312"), (1.15, "691"), (1.25, "803"), (1.35, "774")]
@@ -137,7 +138,8 @@ def main():
     for i in range(n_bal):
         avance = (i + 1) / n_bal
         pos = int(avance * (HAUT - 1))
-        sous = plan_a[min(len(plan_a) - 1, int(i * len(plan_a) / n_bal))]
+        n_pose = max(1, int(DUREE_BALANCE * FPS))
+        sous = plan_a[min(len(plan_a) - 1, int(i * len(plan_a) / n_pose))]
         comp = sous.copy()
         comp[:pos + 1] = plan_b[i][:pos + 1]
         rendu.append(comp if pos >= HAUT - 1 else tracer_ligne(comp, pos))
