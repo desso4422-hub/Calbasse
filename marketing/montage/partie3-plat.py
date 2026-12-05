@@ -23,8 +23,8 @@ EPAISSEUR = 6
 HALO = 30
 
 T_A_DEBUT, T_A_FIN = 0.70, 3.40         # plan balance
-T_B_FIN = 4.80                          # plan scan
-DUREE_BALAYAGE = 1.20
+T_B_FIN = 5.60                          # plan scan
+DUREE_BALAYAGE = 1.80                   # le balayage demarre des la premiere image
 
 # Ce qu'affiche la balance selon l'instant du plan balance.
 PESEE = [(0.95, "0"), (1.05, "312"), (1.15, "691"), (1.25, "803"), (1.35, "774")]
@@ -130,16 +130,16 @@ def main():
 
     plan_b = [recadrer(img, CADRE_B) for img in lire(scan, 0.0, T_B_FIN)]
 
-    n_bal = int(DUREE_BALAYAGE * FPS)
-    gele = plan_a[-1]
-    rendu = list(plan_a)
-    bord = 0
-    for i in range(min(n_bal, len(plan_b))):
+    # La ligne part des la premiere image : le plan balance est accelere pour
+    # tenir dans la duree du balayage, et il reste vivant sous la ligne.
+    n_bal = min(int(DUREE_BALAYAGE * FPS), len(plan_b))
+    rendu = []
+    for i in range(n_bal):
         avance = (i + 1) / n_bal
         pos = int(avance * (HAUT - 1))
-        comp = gele.copy()
+        sous = plan_a[min(len(plan_a) - 1, int(i * len(plan_a) / n_bal))]
+        comp = sous.copy()
         comp[:pos + 1] = plan_b[i][:pos + 1]
-        bord = pos
         rendu.append(comp if pos >= HAUT - 1 else tracer_ligne(comp, pos))
     rendu += plan_b[n_bal:]
 
