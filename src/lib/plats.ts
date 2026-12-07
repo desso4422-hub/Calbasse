@@ -308,6 +308,26 @@ export const platsComposes: PlatCompose[] = [
     noms: [],
     composants: [['bouillie', 'koko'], ['beignet', 'beignets', 'puff puff']],
   },
+  {
+    id: 'nouilles-oeuf',
+    nom: 'Nouilles, œuf',
+    lignes: [
+      { alimentId: 'nouilles', grammes: 210 },
+      { alimentId: 'omelette', grammes: 60 },
+    ],
+    noms: ['indomie'],
+    composants: [['nouilles', 'indomie', 'noodles'], ['oeuf', 'œuf', 'oeufs', 'omelette']],
+  },
+  {
+    id: 'avoine-banane',
+    nom: "Bol d'avoine, banane",
+    lignes: [
+      { alimentId: 'avoine', grammes: 300 },
+      { alimentId: 'banane', grammes: 120 },
+    ],
+    noms: [],
+    composants: [['avoine', 'oats', 'porridge', 'oatmeal'], ['banane', 'banana']],
+  },
 ];
 
 export function trouverPlat(id: string): PlatCompose | undefined {

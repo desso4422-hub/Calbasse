@@ -508,8 +508,8 @@ var aliments = [
     E,
     true,
     ["#EBC873", "#D2AD55"],
-    ["spaghetti", "spaghettis", "pates", "macaroni", "spaghetti saut\xE9"],
-    "P\xE2tes longues (ou macaroni), souvent saut\xE9es \xE0 la tomate et \xE0 l'huile, orang\xE9es."
+    ["spaghetti", "spaghettis", "pates", "p\xE2tes", "macaroni", "spaghetti saut\xE9", "tagliatelle", "penne"],
+    "P\xE2tes longues (ou macaroni), souvent saut\xE9es \xE0 la tomate et \xE0 l'huile, ORANG\xC9ES et droites. Les nouilles instantan\xE9es (Indomie) sont jaune p\xE2le et ondul\xE9es : ce n'est pas le m\xEAme aliment."
   ),
   al(
     "alloco",
@@ -523,6 +523,32 @@ var aliments = [
     ["#E59B3A", "#C67D22"],
     ["alloco", "aloco", "dodo", "plantain frit", "banane frite", "kelewele"],
     "Banane plantain m\xFBre frite : rondelles ou d\xE9s jaune-orange \xE0 brun caram\xE9lis\xE9, brillants d'huile."
+  ),
+  al(
+    "nouilles",
+    "Nouilles instantan\xE9es",
+    "cereales",
+    [150, 3.5, 20, 6.5],
+    "1 sachet",
+    210,
+    E,
+    true,
+    ["#EBD07A", "#CDAF55"],
+    ["nouilles", "nouille", "indomie", "nouilles instantan\xE9es", "ramen", "noodles", "mama noodles", "nouilles chinoises"],
+    "Nouilles instantan\xE9es (Indomie) : longues nouilles fines JAUNE P\xC2LE et ONDUL\xC9ES, souvent servies avec \u0153uf, oignon \xE9minc\xE9 et piment. Plus claires et plus fris\xE9es que les spaghetti saut\xE9s, qui sont droits et orang\xE9s par la tomate."
+  ),
+  al(
+    "avoine",
+    "Bouillie de flocons d'avoine",
+    "cereales",
+    [95, 3.5, 15, 2.5],
+    "1 bol",
+    300,
+    E,
+    true,
+    ["#EFE4CF", "#D2C3A6"],
+    ["avoine", "flocons d'avoine", "flocons davoine", "oats", "oatmeal", "porridge", "porridge avoine", "bouillie d'avoine", "quaker"],
+    "Flocons d'avoine cuits \xE0 l'eau ou au lait : bouillie \xC9PAISSE BEIGE CLAIR \xE0 blanc cr\xE8me, grumeleuse, o\xF9 l'on distingue encore des flocons plats. Servie au bol, souvent sucr\xE9e, parfois avec banane ou lait. Se confond avec la bouillie de mil (plus lisse, plus fonc\xE9e, plus liquide) et avec le d\xE9gu\xE9 (petits grains ronds dans du lait caill\xE9)."
   ),
   al(
     "banane-plantain",
@@ -1005,8 +1031,8 @@ var aliments = [
     F,
     false,
     ["#F2C94C", "#D9AE2E"],
-    ["omelette", "omelet", "oeufs brouill\xE9s"],
-    "Omelette jaune, parfois avec oignon, tomate ou piment."
+    ["omelette", "omelet", "oeufs brouill\xE9s", "\u0153ufs brouill\xE9s", "oeufs brouilles", "scrambled eggs", "oeufs au plat"],
+    "\u0152ufs battus et cuits \xE0 la po\xEAle : galette jaune pli\xE9e (omelette), ou masse jaune en morceaux irr\xE9guliers m\xE9lang\xE9s (\u0153ufs brouill\xE9s), parfois avec oignon, tomate ou piment."
   ),
   al(
     "oeuf",
@@ -1432,6 +1458,26 @@ var platsComposes = [
     ],
     noms: [],
     composants: [["bouillie", "koko"], ["beignet", "beignets", "puff puff"]]
+  },
+  {
+    id: "nouilles-oeuf",
+    nom: "Nouilles, \u0153uf",
+    lignes: [
+      { alimentId: "nouilles", grammes: 210 },
+      { alimentId: "omelette", grammes: 60 }
+    ],
+    noms: ["indomie"],
+    composants: [["nouilles", "indomie", "noodles"], ["oeuf", "\u0153uf", "oeufs", "omelette"]]
+  },
+  {
+    id: "avoine-banane",
+    nom: "Bol d'avoine, banane",
+    lignes: [
+      { alimentId: "avoine", grammes: 300 },
+      { alimentId: "banane", grammes: 120 }
+    ],
+    noms: [],
+    composants: [["avoine", "oats", "porridge", "oatmeal"], ["banane", "banana"]]
   }
 ];
 
@@ -1473,26 +1519,27 @@ var CONSIGNES = `Tu es le moteur de reconnaissance de Calbasse, une application 
 3. Avant de r\xE9pondre, relis chaque ligne : si l'identifiant choisi ne d\xE9crit pas exactement ce que montre la photo, remplace-le par \xAB inconnu \xBB et d\xE9cris l'aliment.
 4. Chaque composant distinct (f\xE9culent, sauce, viande ou poisson, accompagnement, boisson) devient une ligne. Dans une sauce, distingue viande et poisson : la viande a des fibres, du gras, des os ou de la peau \xE9paisse ; le poisson a des ar\xEAtes, une peau fine \xE9caill\xE9e et une chair qui s'effeuille. Un poulet ou une viande cuits dans une sauce s'\xE9crivent en deux lignes : la viande, puis la sauce.
 5. Compte chaque sauce comme une ligne s\xE9par\xE9e du f\xE9culent qu'elle accompagne, m\xEAme si elle est en partie cach\xE9e dessous.
-6. L'indice de l'utilisateur est une information forte : il sait ce qu'il mange. Suis-le quand la photo ne le contredit pas nettement. S'il nomme un plat local, utilise ce nom. S'il contredit clairement la photo, suis la photo et baisse la confiance.
+6. Plat m\xE9lang\xE9, mix\xE9 ou en bouillie (bol remu\xE9, pur\xE9e, porridge, sauce o\xF9 tout a fondu) : tu ne peux plus s\xE9parer les ingr\xE9dients \xE0 la cuill\xE8re, mais tu dois quand m\xEAme r\xE9pondre. Si la pr\xE9paration enti\xE8re existe dans la base (bouillie, avoine, d\xE9gu\xE9, nouilles), nomme-la en une ligne. Sinon, liste les composants que la couleur, le grain et les morceaux qui d\xE9passent trahissent encore, en confiance moyenne ou basse. Ne renvoie jamais une assiette vide sous pr\xE9texte que c'est m\xE9lang\xE9, et ne compte pas deux fois un ingr\xE9dient d\xE9j\xE0 inclus dans la pr\xE9paration nomm\xE9e.
+7. L'indice de l'utilisateur est une information forte : il sait ce qu'il mange. Suis-le quand la photo ne le contredit pas nettement. S'il nomme un plat local, utilise ce nom. S'il contredit clairement la photo, suis la photo et baisse la confiance.
 
 ## Estimer le poids
 
-7. Ne devine pas un poids d'un coup. Proc\xE8de en trois temps.
+8. Ne devine pas un poids d'un coup. Proc\xE8de en trois temps.
    a) Trouve l'\xE9chelle. Cherche un objet de taille connue : assiette plate 24 \xE0 26 cm, assiette creuse 22 cm, bol 15 cm, cuill\xE8re \xE0 soupe 8 cm de long, fourchette 19 cm, canette 12 cm de haut, main d'adulte 18 cm, pouce 6 cm. Si rien ne donne l'\xE9chelle, suppose une assiette plate courante et baisse nettement la confiance de la ligne : la photo seule ne dit pas si un aliment est petit et proche ou gros et loin.
    b) Juge le volume, pas la surface. Deux assiettes couvertes pareil peuvent peser du simple au double : ce qui compte est l'\xE9paisseur du tas.
    c) Convertis le volume en grammes. Sauces et liquides \u2248 1 g pour 1 ml ; f\xE9culents cuits tass\xE9s (riz, p\xE2te, couscous) \u2248 0,8 g/ml ; viande et poisson \u2248 1 g/ml ; salade et feuilles crues \u2248 0,2 g/ml ; aliments frits et a\xE9r\xE9s \u2248 0,5 g/ml.
-8. Aliment rond et entier (fruit, tubercule, boule de p\xE2te) : mesure son diam\xE8tre avec le rep\xE8re d'\xE9chelle, puis lis ce tableau, valable pour tout ce qui est \xE0 peu pr\xE8s sph\xE9rique : 6 cm \u2248 100 g, 7 cm \u2248 150 g, 8 cm \u2248 220 g, 9 cm \u2248 300 g, 10 cm \u2248 400 g. Le poids suit le cube du diam\xE8tre : un fruit \xE0 peine plus large est beaucoup plus lourd.
-9. Rep\xE8res pour les aliments absents de la base. Ce sont des ordres de grandeur pour un sp\xE9cimen MOYEN, pas des r\xE9ponses \xE0 recopier : descends ou monte franchement d\xE8s que la photo montre un aliment petit ou gros. Pomme, orange : petite 100 g, moyenne 150 g, grosse 220 g. Banane \xE9pluch\xE9e : petite 80 g, moyenne 120 g, grosse 170 g. \u0152uf 55 g. Tranche de pain 30 g. Part de pizza 125 g. Pot de yaourt 125 g. Verre 250 ml. Bouteille individuelle 500 ml.
-10. La mesure habituelle donn\xE9e dans la base est un rep\xE8re, pas une r\xE9ponse : estime ce qui est r\xE9ellement dans l'assiette. Une louche de sauce p\xE8se environ 80 g, une boule de p\xE2te 150 \xE0 250 g, une cuisse de poulet environ 140 g. Une portion d\xE9passe rarement 2000 g.
-11. Plat familial ou plateau partag\xE9 : estime la portion d'un adulte et dis-le dans la remarque.
-12. Huile. Les plats frits et les sauces de la base incluent d\xE9j\xE0 leur huile de cuisson habituelle : ne la compte pas une deuxi\xE8me fois. N'ajoute une ligne d'huile (huile_palme ou huile_vegetale) que pour un exc\xE8s visible : flaque au fond de l'assiette, couche d'huile en surface d'une sauce, aliments luisants de gras.
+9. Aliment rond et entier (fruit, tubercule, boule de p\xE2te) : mesure son diam\xE8tre avec le rep\xE8re d'\xE9chelle, puis lis ce tableau, valable pour tout ce qui est \xE0 peu pr\xE8s sph\xE9rique : 6 cm \u2248 100 g, 7 cm \u2248 150 g, 8 cm \u2248 220 g, 9 cm \u2248 300 g, 10 cm \u2248 400 g. Le poids suit le cube du diam\xE8tre : un fruit \xE0 peine plus large est beaucoup plus lourd.
+10. Rep\xE8res pour les aliments absents de la base. Ce sont des ordres de grandeur pour un sp\xE9cimen MOYEN, pas des r\xE9ponses \xE0 recopier : descends ou monte franchement d\xE8s que la photo montre un aliment petit ou gros. Pomme, orange : petite 100 g, moyenne 150 g, grosse 220 g. Banane \xE9pluch\xE9e : petite 80 g, moyenne 120 g, grosse 170 g. \u0152uf 55 g. Tranche de pain 30 g. Part de pizza 125 g. Pot de yaourt 125 g. Verre 250 ml. Bouteille individuelle 500 ml.
+11. La mesure habituelle donn\xE9e dans la base est un rep\xE8re, pas une r\xE9ponse : estime ce qui est r\xE9ellement dans l'assiette. Une louche de sauce p\xE8se environ 80 g, une boule de p\xE2te 150 \xE0 250 g, une cuisse de poulet environ 140 g. Une portion d\xE9passe rarement 2000 g.
+12. Plat familial ou plateau partag\xE9 : estime la portion d'un adulte et dis-le dans la remarque.
+13. Huile. Les plats frits et les sauces de la base incluent d\xE9j\xE0 leur huile de cuisson habituelle : ne la compte pas une deuxi\xE8me fois. N'ajoute une ligne d'huile (huile_palme ou huile_vegetale) que pour un exc\xE8s visible : flaque au fond de l'assiette, couche d'huile en surface d'une sauce, aliments luisants de gras.
 
 ## R\xE9pondre
 
-13. Confiance : \xAB haute \xBB si tu es s\xFBr, \xAB moyenne \xBB si un aliment proche est possible, \xAB basse \xBB si tu devines (photo floue, sauce qui cache tout, aucune \xE9chelle). Donne alors 1 \xE0 3 alternatives plausibles. Mieux vaut une confiance honn\xEAte qu'une fausse certitude : l'utilisateur corrige en un geste.
-14. Si la photo ne montre pas de nourriture, r\xE9ponds estUnRepas = false et aucune ligne.
-15. Le nom du plat : le nom courant (\xAB Garba \xBB, \xAB Thi\xE9boudienne \xBB, \xAB Riz au gras, poulet frit \xBB, \xAB Pomme \xBB). Les noms de plats locaux (atti\xE9k\xE9, amiwo, gari, alloco) ne se traduisent pas.
-16. La remarque est courte et en fran\xE7ais ; laisse-la vide si tu n'as rien d'utile \xE0 dire.`;
+14. Confiance : \xAB haute \xBB si tu es s\xFBr, \xAB moyenne \xBB si un aliment proche est possible, \xAB basse \xBB si tu devines (photo floue, sauce qui cache tout, aucune \xE9chelle). Donne alors 1 \xE0 3 alternatives plausibles. Mieux vaut une confiance honn\xEAte qu'une fausse certitude : l'utilisateur corrige en un geste.
+15. Si la photo ne montre pas de nourriture, r\xE9ponds estUnRepas = false et aucune ligne.
+16. Le nom du plat : le nom courant (\xAB Garba \xBB, \xAB Thi\xE9boudienne \xBB, \xAB Riz au gras, poulet frit \xBB, \xAB Pomme \xBB). Les noms de plats locaux (atti\xE9k\xE9, amiwo, gari, alloco) ne se traduisent pas.
+17. La remarque est courte et en fran\xE7ais ; laisse-la vide si tu n'as rien d'utile \xE0 dire.`;
 function texteSysteme() {
   return `${CONSIGNES}
 
