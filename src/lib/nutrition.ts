@@ -1,8 +1,7 @@
 /**
  * Calculs nutritionnels de Calbasse : fonctions pures, testées dans nutrition.test.ts.
  */
-import { trouverAliment } from './aliments.ts';
-import type { LigneRepas } from './plats.ts';
+import { alimentDeLigne, type LigneRepas } from './plats.ts';
 
 export type Nutriments = { kcal: number; prot: number; gluc: number; lip: number };
 
@@ -28,7 +27,7 @@ export function additionner(a: Nutriments, b: Nutriments): Nutriments {
 }
 
 export function nutrimentsLigne(ligne: LigneRepas): Nutriments {
-  const a = trouverAliment(ligne.alimentId);
+  const a = alimentDeLigne(ligne);
   const f = ligne.grammes / 100;
   return { kcal: a.kcal * f, prot: a.prot * f, gluc: a.gluc * f, lip: a.lip * f };
 }
@@ -37,7 +36,7 @@ export function nutrimentsLigne(ligne: LigneRepas): Nutriments {
 export function appliquerPortion(lignes: LigneRepas[], portion: Portion): LigneRepas[] {
   const f = facteursPortion[portion];
   return lignes.map((l) =>
-    trouverAliment(l.alimentId).suitPortion ? { ...l, grammes: arrondir(l.grammes * f, 5) } : l,
+    alimentDeLigne(l).suitPortion ? { ...l, grammes: arrondir(l.grammes * f, 5) } : l,
   );
 }
 

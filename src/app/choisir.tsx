@@ -7,7 +7,7 @@ import { T } from '../components/T';
 import { BoutonRond, Ecran } from '../components/ui';
 import { arrondirNutriments, formater, totalRepas } from '../lib/nutrition.ts';
 import { platsComposes, type LigneRepas } from '../lib/plats.ts';
-import { trouverAliment } from '../lib/aliments.ts';
+import { alimentDeLigne } from '../lib/plats.ts';
 import { ajouterAliment, nouveauBrouillon, remplacerAliment, retirerInconnu, useBrouillon, type Brouillon } from '../state/brouillon';
 import { couleurs } from '../theme';
 
@@ -40,7 +40,7 @@ export default function Choisir() {
           </T>
           <T taille={13} couleur={couleurs.encre2}>
             {remplacement
-              ? `À la place de : ${trouverAliment(brouillon!.lignesBase[Number(index)].alimentId).nom.toLowerCase()}.`
+              ? `À la place de : ${alimentDeLigne(brouillon!.lignesBase[Number(index)]).nom.toLowerCase()}.`
               : descriptionInconnu
                 ? `Sur la photo : ${descriptionInconnu}.`
                 : ajout

@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { trouverAliment } from '../lib/aliments.ts';
 import { appliquerPortion, cleJour, facteursPortion, heure, type Huile, type Portion } from '../lib/nutrition.ts';
-import { nommerRepas, type LigneRepas } from '../lib/plats.ts';
+import { alimentDeLigne, nommerRepas, type LigneRepas } from '../lib/plats.ts';
 import { creneauPourHeure, nouvelId, type Creneau, type Repas } from './store';
 
 export type Brouillon = {
@@ -114,13 +114,13 @@ export function lignesEffectives(b: Brouillon): LigneRepas[] {
 
 export function nomBrouillon(b: Brouillon): string {
   if (b.nomFixe && b.nom) return b.nom;
-  return nommerRepas(b.lignesBase.map((l) => trouverAliment(l.alimentId).nom));
+  return nommerRepas(b.lignesBase.map((l) => alimentDeLigne(l).nom));
 }
 
 /** Fixe la quantité réelle d'un aliment (écran Détail), en tenant compte de la portion choisie. */
 export function avecGrammes(b: Brouillon, index: number, grammesReels: number): Brouillon {
   const ligne = b.lignesBase[index];
-  const f = trouverAliment(ligne.alimentId).suitPortion ? facteursPortion[b.portion] : 1;
+  const f = alimentDeLigne(ligne).suitPortion ? facteursPortion[b.portion] : 1;
   const lignesBase = b.lignesBase.map((l, i) => (i === index ? { ...l, grammes: Math.max(5, grammesReels / f) } : l));
   return { ...b, lignesBase };
 }
@@ -163,7 +163,8 @@ export function versRepas(b: Brouillon): Repas {
     heure: b.heure,
     creneau: b.creneau,
     nom: nomBrouillon(b),
-    lignes: lignesEffectives(b).map(({ alimentId, grammes }) => ({ alimentId, grammes })),
+    // On garde `estime` : sans lui, un aliment estime perdrait ses calories une fois le repas enregistre.
+    lignes: lignesEffectives(b).map(({ alimentId, grammes, estime }) => (estime ? { alimentId, grammes, estime } : { alimentId, grammes })),
     huile: b.huile,
     photoUri: b.photoUri,
   };

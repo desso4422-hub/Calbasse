@@ -9,12 +9,12 @@
  *   elle-même, sans serveur ni compte. C'est le mode de l'APK autonome (voir visionDirecte.ts).
  * - Démo : sans l'un ni l'autre, on s'appuie sur l'indice texte, sinon on propose un plat d'exemple.
  */
-import { alimentExiste, trouverAliment } from '../lib/aliments.ts';
+import { alimentExiste } from '../lib/aliments.ts';
 import { reconnaitreDepuisTexte } from '../lib/reconnaissanceTexte.ts';
 import { appelApi, ErreurApi, serveurConfigure, type EtatCompteServeur } from './api';
 import { analyserPhoto, ErreurVision, visionDirecte } from './visionDirecte';
 import type { ResultatScan } from '../lib/vision.ts';
-import { nommerRepas, type Confiance, type LigneRepas } from '../lib/plats.ts';
+import { alimentDeLigne, ID_ESTIME, nommerRepas, type Confiance, type Estimation, type LigneRepas } from '../lib/plats.ts';
 
 export { reconnaitreDepuisTexte };
 
@@ -68,7 +68,7 @@ type ReponseServeur = {
   scanId: string;
   estUnRepas: boolean;
   nom: string;
-  lignes: { alimentId: string; grammes: number; confiance: Confiance; alternatives: string[] }[];
+  lignes: { alimentId: string; grammes: number; confiance: Confiance; alternatives: string[]; estime?: Estimation }[];
   inconnus: { description: string; grammes: number }[];
   remarque: string;
   compte?: EtatCompteServeur;
@@ -110,15 +110,27 @@ async function reconnaitreSurAppareil(image: string, indice: string, cle?: strin
   return versResultat(scan, 'direct');
 }
 
+/** Une estimation venue du serveur n'est utilisable que si elle est complète. */
+function estimationValable(e: Estimation | undefined): boolean {
+  return !!e && typeof e.nom === 'string' && e.nom.trim() !== '' && typeof e.kcal === 'number' && Number.isFinite(e.kcal) && e.kcal > 0;
+}
+
 /** Même mise en forme pour les deux modes : on ne garde que des aliments que l'app connaît. */
 function versResultat(scan: Pick<ResultatScan, 'estUnRepas' | 'nom' | 'lignes' | 'inconnus' | 'remarque'>, mode: 'serveur' | 'direct', scanId?: string): ResultatReconnaissance {
   const lignes: LigneRepas[] = (scan.lignes ?? [])
-    .filter((l) => alimentExiste(l.alimentId) && l.grammes > 0)
-    .map((l) => ({ alimentId: l.alimentId, grammes: l.grammes, confiance: l.confiance as Confiance, alternatives: (l.alternatives ?? []).filter(alimentExiste) }));
+    // Une ligne estimée porte ses propres valeurs : son identifiant n'est pas dans la base.
+    .filter((l) => l.grammes > 0 && (estimationValable(l.estime) ? l.alimentId === ID_ESTIME : alimentExiste(l.alimentId)))
+    .map((l) => ({
+      alimentId: l.alimentId,
+      grammes: l.grammes,
+      confiance: l.confiance as Confiance,
+      alternatives: (l.alternatives ?? []).filter(alimentExiste),
+      ...(l.estime ? { estime: l.estime } : {}),
+    }));
   const base = { mode, scanId, inconnus: scan.inconnus ?? [], remarque: scan.remarque ?? '' };
   if (scan.estUnRepas === false) return { ...base, nom: 'Pas de repas reconnu', lignes: [], reconnu: false, pasUnRepas: true };
   if (lignes.length === 0) return { ...base, nom: scan.nom || 'Plat à préciser', lignes: [], reconnu: false };
-  return { ...base, nom: scan.nom || nommerRepas(lignes.map((l) => trouverAliment(l.alimentId).nom)), lignes, reconnu: true };
+  return { ...base, nom: scan.nom || nommerRepas(lignes.map((l) => alimentDeLigne(l).nom)), lignes, reconnu: true };
 }
 
 /** Remonte au serveur ce que l'utilisateur a corrigé : c'est ce qui permet d'améliorer la reconnaissance. */

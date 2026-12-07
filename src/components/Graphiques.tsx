@@ -1,7 +1,6 @@
 import { Image, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
-import { trouverAliment } from '../lib/aliments.ts';
-import type { LigneRepas } from '../lib/plats.ts';
+import { alimentDeLigne, type LigneRepas } from '../lib/plats.ts';
 import { couleurs } from '../theme';
 
 /** Anneau de progression (calories du jour). */
@@ -44,7 +43,7 @@ export function Jauge({ progression, couleur = couleurs.encre }: { progression: 
  * féculent à gauche, viande ou poisson en haut à droite, sauce en bas à droite.
  */
 export function Assiette({ lignes, taille = 52, fond = couleurs.sable }: { lignes: LigneRepas[]; taille?: number; fond?: string }) {
-  const items = lignes.map((l) => trouverAliment(l.alimentId));
+  const items = lignes.map(alimentDeLigne);
   const feculent = items.find((a) => a.categorie === 'cereales');
   const proteine = items.find((a) => a.categorie === 'viandes') ?? items.find((a) => a.categorie === 'autres');
   const sauce = items.find((a) => a.categorie === 'sauces') ?? items.find((a) => a !== feculent && a !== proteine);

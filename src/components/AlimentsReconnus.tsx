@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { trouverAliment } from '../lib/aliments.ts';
+import { alimentDeLigne } from '../lib/plats.ts';
 import { confirmerAliment, remplacerAliment, retirerAliment, type Brouillon } from '../state/brouillon';
 import { couleurs } from '../theme';
 import { Icone } from './Icone';
@@ -14,6 +15,7 @@ import { T } from './T';
 export function AlimentsReconnus({ b, setBrouillon }: { b: Brouillon; setBrouillon: (b: Brouillon) => void }) {
   const [ouvert, setOuvert] = useState<number | null>(null);
   const aVerifier = b.lignesBase.some((l) => l.confiance === 'moyenne' || l.confiance === 'basse');
+  const aEstime = b.lignesBase.some((l) => !!l.estime);
   const choisi = ouvert !== null ? b.lignesBase[ouvert] : undefined;
 
   const appliquer = (nouveau: Brouillon) => {
@@ -25,16 +27,17 @@ export function AlimentsReconnus({ b, setBrouillon }: { b: Brouillon; setBrouill
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {b.lignesBase.map((l, i) => {
-          const doute = l.confiance === 'moyenne' || l.confiance === 'basse';
+          const estime = !!l.estime;
+          const doute = estime || l.confiance === 'moyenne' || l.confiance === 'basse';
           const actif = ouvert === i;
-          const nom = trouverAliment(l.alimentId).nom;
+          const nom = alimentDeLigne(l).nom;
           return (
             <Pressable
               key={`${l.alimentId}-${i}`}
               onPress={() => setOuvert(actif ? null : i)}
               accessibilityRole="button"
               accessibilityState={{ expanded: actif }}
-              accessibilityLabel={doute ? `${nom}, à vérifier` : nom}
+              accessibilityLabel={estime ? `${nom}, valeurs estimées` : doute ? `${nom}, à vérifier` : nom}
               accessibilityHint="Touche pour changer ou retirer cet aliment"
               style={{
                 flexDirection: 'row',
@@ -42,6 +45,7 @@ export function AlimentsReconnus({ b, setBrouillon }: { b: Brouillon; setBrouill
                 gap: 6,
                 backgroundColor: actif ? couleurs.encre : doute ? couleurs.terreDouce : couleurs.feuilleDouce,
                 borderWidth: 1.5,
+                borderStyle: estime ? 'dashed' : 'solid',
                 borderColor: actif ? couleurs.encre : doute ? couleurs.terreCuite : couleurs.feuilleDouce,
                 borderRadius: 999,
                 paddingVertical: 6,
@@ -49,7 +53,7 @@ export function AlimentsReconnus({ b, setBrouillon }: { b: Brouillon; setBrouill
               }}
             >
               <Icone
-                nom={doute ? 'info' : 'coche'}
+                nom={estime ? 'info' : doute ? 'info' : 'coche'}
                 taille={14}
                 couleur={actif ? couleurs.blanc : doute ? couleurs.terreFoncee : couleurs.feuille}
                 epaisseur={doute ? 2.6 : 3.2}
@@ -90,10 +94,18 @@ export function AlimentsReconnus({ b, setBrouillon }: { b: Brouillon; setBrouill
       {choisi && ouvert !== null ? (
         <View style={{ backgroundColor: couleurs.blanc, borderWidth: 1, borderColor: couleurs.traits, borderRadius: 18, padding: 14, gap: 10 }}>
           <T g={800} taille={15}>
-            {choisi.confiance === 'moyenne' || choisi.confiance === 'basse'
-              ? `C'est bien ${trouverAliment(choisi.alimentId).nom.toLowerCase()} ?`
-              : trouverAliment(choisi.alimentId).nom}
+            {choisi.estime
+              ? alimentDeLigne(choisi).nom
+              : choisi.confiance === 'moyenne' || choisi.confiance === 'basse'
+                ? `C'est bien ${trouverAliment(choisi.alimentId).nom.toLowerCase()} ?`
+                : trouverAliment(choisi.alimentId).nom}
           </T>
+          {choisi.estime ? (
+            <T g={600} taille={12} couleur={couleurs.terreFoncee}>
+              Cet aliment n’est pas dans notre table : les calories sont une estimation. Touche « Autre aliment » si tu
+              trouves mieux dans la liste.
+            </T>
+          ) : null}
           {choisi.alternatives?.length ? (
             <View style={{ gap: 8 }}>
               <T g={600} taille={12} couleur={couleurs.encre2}>
@@ -118,7 +130,7 @@ export function AlimentsReconnus({ b, setBrouillon }: { b: Brouillon; setBrouill
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {choisi.confiance === 'moyenne' || choisi.confiance === 'basse' ? (
+            {!choisi.estime && (choisi.confiance === 'moyenne' || choisi.confiance === 'basse') ? (
               <Action titre="Oui, c'est ça" icone="coche" plein onPress={() => appliquer(confirmerAliment(b, ouvert))} />
             ) : null}
             <Action
@@ -132,9 +144,11 @@ export function AlimentsReconnus({ b, setBrouillon }: { b: Brouillon; setBrouill
             <Action titre="Retirer" icone="croix" onPress={() => appliquer(retirerAliment(b, ouvert))} />
           </View>
         </View>
-      ) : aVerifier ? (
+      ) : aVerifier || aEstime ? (
         <T g={600} taille={12} couleur={couleurs.terreFoncee}>
-          Touche un aliment en orange pour le vérifier.
+          {aEstime
+            ? 'Les aliments en pointillés ne sont pas dans notre table : leurs calories sont estimées. Touche-les pour les changer.'
+            : 'Touche un aliment en orange pour le vérifier.'}
         </T>
       ) : null}
     </View>

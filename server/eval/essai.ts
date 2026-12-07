@@ -11,6 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { trouverAliment } from '../../src/lib/aliments.ts';
+import { alimentDeLigne } from '../../src/lib/plats.ts';
 import { arrondirNutriments, totalRepas } from '../../src/lib/nutrition.ts';
 import { fournisseurDepuisEnv, optionsDepuisEnv } from '../src/config.ts';
 import { analyserRepas, type TypeImage } from '../src/reconnaissance.ts';
@@ -46,7 +47,7 @@ for (const photo of photos) {
     console.log(`   ${resultat.nom} (confiance ${resultat.confiance}) : ${t.kcal} kcal, ${t.prot} g de protéines`);
     for (const l of resultat.lignes) {
       const alt = l.alternatives.length ? `  — ou : ${l.alternatives.map((a) => trouverAliment(a).nom).join(', ')}` : '';
-      console.log(`   ${l.confiance === 'haute' ? '✓' : '?'} ${trouverAliment(l.alimentId).nom}, ${l.grammes} g (${l.confiance})${alt}`);
+      console.log(`   ${l.confiance === 'haute' ? '✓' : '?'} ${alimentDeLigne(l).nom}${l.estime ? ' (estimé)' : ''}, ${l.grammes} g (${l.confiance})${alt}`);
     }
     for (const inc of resultat.inconnus) console.log(`   ✗ non reconnu : ${inc.description}, ${inc.grammes} g`);
     if (resultat.remarque) console.log(`   Remarque : ${resultat.remarque}`);

@@ -7,7 +7,7 @@ import { Icone } from '../components/Icone';
 import { Macros } from '../components/Macros';
 import { T } from '../components/T';
 import { Bouton, BoutonRond, Segment } from '../components/ui';
-import { trouverAliment } from '../lib/aliments.ts';
+import { alimentDeLigne } from '../lib/plats.ts';
 import { arrondirNutriments, formater, fourchette, totalRepas, type Huile, type Portion } from '../lib/nutrition.ts';
 import { supprimerPhoto } from '../services/photosEnAttente';
 import { envoyerCorrection } from '../services/reconnaissance';
@@ -27,8 +27,8 @@ export default function Resultat() {
   const f = fourchette(total.kcal);
   const vide = lignes.length === 0;
 
-  const feculent = lignes.find((l) => trouverAliment(l.alimentId).suitPortion);
-  const aidePortion = feculent ? `≈ ${feculent.grammes} g de ${trouverAliment(feculent.alimentId).nom.toLowerCase()}` : '';
+  const feculent = lignes.find((l) => alimentDeLigne(l).suitPortion);
+  const aidePortion = feculent ? `≈ ${feculent.grammes} g de ${alimentDeLigne(feculent).nom.toLowerCase()}` : '';
   const aideHuile = b.huile === 'peu' ? '−80 kcal' : b.huile === 'beaucoup' ? '+150 kcal' : 'Quantité habituelle';
 
   const sousTitre = vide

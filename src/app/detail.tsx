@@ -5,7 +5,7 @@ import { Icone } from '../components/Icone';
 import { Macros, MacrosCourt } from '../components/Macros';
 import { T } from '../components/T';
 import { Bouton, BoutonRond, Ecran, Etiquette } from '../components/ui';
-import { trouverAliment } from '../lib/aliments.ts';
+import { alimentDeLigne } from '../lib/plats.ts';
 import { arrondirNutriments, cleJour, formater, nutrimentsLigne, totalRepas } from '../lib/nutrition.ts';
 import { envoyerSignalement } from '../services/api';
 import { avecGrammes, lignesEffectives, nomBrouillon, retirerAliment, useBrouillon, versRepas } from '../state/brouillon';
@@ -88,20 +88,27 @@ export default function Detail() {
       </View>
 
       {lignes.map((l, i) => {
-        const a = trouverAliment(l.alimentId);
+        const a = alimentDeLigne(l);
         const n = arrondirNutriments(nutrimentsLigne(l));
         const pas = Math.max(10, Math.round(a.uniteG / 10 / 10) * 10);
         return (
           <View key={`${l.alimentId}-${i}`} style={{ backgroundColor: couleurs.blanc, borderWidth: 1, borderColor: couleurs.traits, borderRadius: 18, padding: 14, gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-              <T g={800} taille={15} style={{ flex: 1 }}>
-                {a.nom}
-                {!a.suitPortion && l.grammes === a.uniteG ? (
-                  <T g={500} taille={15} couleur={couleurs.encre2}>
-                    {' '}({a.unite})
+              <View style={{ flex: 1, gap: 2 }}>
+                <T g={800} taille={15}>
+                  {a.nom}
+                  {!a.suitPortion && l.grammes === a.uniteG ? (
+                    <T g={500} taille={15} couleur={couleurs.encre2}>
+                      {' '}({a.unite})
+                    </T>
+                  ) : null}
+                </T>
+                {l.estime ? (
+                  <T g={600} taille={11} couleur={couleurs.terreFoncee}>
+                    Calories estimées, pas issues de notre table
                   </T>
                 ) : null}
-              </T>
+              </View>
               <View style={{ alignItems: 'flex-end', gap: 1 }}>
                 <T g={700} taille={13}>
                   {formater(n.kcal)} kcal

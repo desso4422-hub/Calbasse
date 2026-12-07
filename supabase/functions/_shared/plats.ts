@@ -5,9 +5,19 @@
  * Plats composés courants : ce que la reconnaissance propose quand elle identifie une assiette.
  * Grammes pour une portion « Moyenne ». Valeurs d'illustration (voir aliments.ts).
  */
-import { normaliser } from './aliments.ts';
+import { normaliser, trouverAliment, type Aliment } from './aliments.ts';
 
 export type Confiance = 'haute' | 'moyenne' | 'basse';
+
+/** Identifiant des lignes dont les valeurs viennent du modèle, pas de la base. */
+export const ID_ESTIME = 'estime';
+
+/**
+ * Aliment absent de la base : le modèle donne lui-même son nom et ses valeurs pour 100 g.
+ * Toujours affiché comme une estimation — c'est la seule nutrition de l'app qui ne vient pas
+ * d'une table. Sans ça, un plat hors base compterait zéro calorie.
+ */
+export type Estimation = { nom: string; kcal: number; prot: number; gluc: number; lip: number };
 
 export type LigneRepas = {
   alimentId: string;
@@ -15,7 +25,33 @@ export type LigneRepas = {
   /** Renseignés quand la ligne vient de la reconnaissance photo */
   confiance?: Confiance;
   alternatives?: string[];
+  /** Présent uniquement quand alimentId vaut ID_ESTIME */
+  estime?: Estimation;
 };
+
+/** L'aliment d'une ligne : celui de la base, ou un aliment fabriqué à partir de l'estimation. */
+export function alimentDeLigne(ligne: LigneRepas): Aliment {
+  const e = ligne.estime;
+  if (!e) return trouverAliment(ligne.alimentId);
+  return {
+    id: ID_ESTIME,
+    nom: e.nom,
+    categorie: 'monde',
+    kcal: e.kcal,
+    prot: e.prot,
+    gluc: e.gluc,
+    lip: e.lip,
+    unite: '1 portion',
+    uniteG: 100,
+    source: 'estime',
+    suitPortion: true,
+    couleur: '#E3D9C6',
+    contour: '#BFB49C',
+    synonymes: [],
+    description: '',
+    bref: true,
+  };
+}
 
 export type PlatCompose = {
   id: string;
