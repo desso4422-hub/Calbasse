@@ -11,7 +11,7 @@
  * La fonction est regroupée en UN fichier : l'éditeur de Supabase n'en accepte qu'un, et c'est plus simple à coller.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,6 +51,15 @@ const fonction =
 fichiers[`${numeroFonction}-fonction-api.ts`] = fonction;
 let ecart = false;
 mkdirSync(sortie, { recursive: true });
+
+// Une migration ajoutee decale le numero de la fonction : on efface l'ancien fichier,
+// sinon deux versions du serveur traineraient dans le dossier.
+for (const nom of readdirSync(sortie).filter((n) => /^\d+-fonction-api\.ts$/.test(n))) {
+  if (nom !== `${numeroFonction}-fonction-api.ts`) {
+    if (!process.argv.includes('--verifier')) rmSync(path.join(sortie, nom));
+    console.log(`retire : supabase/installation/${nom} (remplace par ${numeroFonction}-fonction-api.ts)`);
+  }
+}
 for (const [nom, contenu] of Object.entries(fichiers)) {
   const cible = path.join(sortie, nom);
   if (process.argv.includes('--verifier')) {

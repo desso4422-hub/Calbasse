@@ -11,7 +11,11 @@ Les fichiers sont dans le dossier `supabase/installation/`, à utiliser **dans l
 | `2-sauvegarde-des-donnees.sql` | SQL Editor | sauvegarde en ligne du profil et des repas (compte avec e-mail) |
 | `3-comptes-illimites.sql` | SQL Editor | comptes sans limite de scans (le tien, une démonstration) |
 | `4-scans-achetes.sql` | SQL Editor | les scans s'achètent par lots, sans date limite |
-| `5-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse |
+| `5-achats-en-ligne.sql` | SQL Editor | paiements en ligne (SasPay) |
+| `6-numeros-de-telephone.sql` | SQL Editor | numéro de téléphone du compte |
+| `7-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse (reconnaissance des plats) |
+
+Le fichier `.ts` porte toujours le dernier numéro : s'il y a une nouvelle migration un jour, il s'appellera `8-fonction-api.ts`.
 
 Si tu as déjà fait les étapes 1 à 3 d'une version précédente, ne refais que ce qui est nouveau (voir « Mise à jour »).
 
@@ -19,7 +23,7 @@ Si tu as déjà fait les étapes 1 à 3 d'une version précédente, ne refais qu
 
 1. **SQL Editor** → **New query**.
 2. Copie tout le contenu de `1-base-de-donnees.sql`, colle, clique **Run**. Résultat attendu : « Success. No rows returned ».
-3. Recommence avec `2-sauvegarde-des-donnees.sql` (nouvelle requête, coller, Run).
+3. Recommence avec les autres fichiers `.sql`, dans l'ordre des numéros (nouvelle requête, coller, Run à chaque fois).
 
 ## Étape 2 : autoriser les comptes anonymes
 
@@ -30,7 +34,7 @@ Chaque téléphone reçoit un identifiant secret anonyme : c'est lui qui permet 
 ## Étape 3 : le serveur (fonction `api`)
 
 1. **Edge Functions** → la fonction `api` (ou **Deploy a new function → Via Editor** si elle n'existe pas ; nom exact : `api`).
-2. Efface tout le code, colle le contenu de `5-fonction-api.ts`, clique **Deploy**.
+2. Efface tout le code, colle le contenu de `7-fonction-api.ts`, clique **Deploy**.
 3. « Verify JWT » : laisse-le désactivé si Supabase te le permet (le contrôle de ton projet te dira si ça bloque).
 
 ## Étape 4 : ta clé RodiumAI

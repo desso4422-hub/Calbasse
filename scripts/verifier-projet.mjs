@@ -68,7 +68,7 @@ if (jeton) {
   const sauv = await appel('GET', '/sauvegarde', jeton);
   sauv.statut === 403 && sauv.corps?.code === 'sans_email'
     ? ok('La sauvegarde en ligne est installée (réservée aux comptes avec e-mail)')
-    : ko(`Sauvegarde : statut ${sauv.statut} ${JSON.stringify(sauv.corps)}`, sauv.statut === 404 || sauv.statut === 400 || sauv.statut === 500 ? 'Colle le fichier 2-sauvegarde-des-donnees.sql dans SQL Editor, puis redéploie la fonction avec 3-fonction-api.ts' : undefined);
+    : ko(`Sauvegarde : statut ${sauv.statut} ${JSON.stringify(sauv.corps)}`, sauv.statut === 404 || sauv.statut === 400 || sauv.statut === 500 ? 'Colle le fichier 2-sauvegarde-des-donnees.sql dans SQL Editor, puis redéploie la fonction avec le fichier N-fonction-api.ts (le dernier numéro)' : undefined);
 
   // 4. Vrai scan (facultatif)
   if (photo) {
