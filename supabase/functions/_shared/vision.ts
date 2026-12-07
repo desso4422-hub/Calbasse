@@ -26,11 +26,14 @@ export function texteCatalogue(): string {
   const parCategorie = new Map<string, string[]>();
   for (const a of aliments) {
     const lignes = parCategorie.get(a.categorie) ?? [];
+    const tete = `- ${a.id} — ${a.nom}` + (a.synonymes.length ? ` (aussi : ${a.synonymes.join(', ')})` : '');
+    const mesure = `${a.unite} ≈ ${a.uniteG} g${a.uniteNote ? ` ${a.uniteNote}` : ''}`;
+    // Fiche courte pour les aliments du monde : une ligne. Fiche complète pour les plats
+    // locaux, que le modèle confond entre eux et qu'il faut lui décrire.
     lignes.push(
-      `- ${a.id} — ${a.nom}` +
-        (a.synonymes.length ? ` (aussi : ${a.synonymes.join(', ')})` : '') +
-        `\n  Aspect : ${a.description}` +
-        `\n  Mesure habituelle : ${a.unite} ≈ ${a.uniteG} g${a.uniteNote ? ` ${a.uniteNote}` : ''}`,
+      a.bref
+        ? `${tete} — ${mesure}${a.description ? ` — ${a.description}` : ''}`
+        : `${tete}\n  Aspect : ${a.description}\n  Mesure habituelle : ${mesure}`,
     );
     parCategorie.set(a.categorie, lignes);
   }
@@ -40,7 +43,7 @@ export function texteCatalogue(): string {
     .map((p) => `- ${p.nom} : ${p.lignes.map((l) => `${l.alimentId} ${l.grammes} g`).join(' + ')}`)
     .join('\n');
 
-  return `## Aliments connus (choisis uniquement parmi ces identifiants)\n\n${sections.join('\n\n')}\n\n## Plats courants et grammages d'une portion moyenne\n\n${plats}`;
+  return `## Aliments connus (choisis uniquement parmi ces identifiants)\n\nLes plats d'Afrique de l'Ouest et du Centre ont une fiche détaillée, avec un « Aspect » qui dit comment les distinguer les uns des autres. Les plats du reste du monde tiennent sur une ligne : tu les connais déjà.\n\n${sections.join('\n\n')}\n\n## Plats courants et grammages d'une portion moyenne\n\n${plats}`;
 }
 
 export const CONSIGNES = `Tu es le moteur de reconnaissance de Calbasse, une application de suivi nutritionnel pour l'Afrique de l'Ouest et du Centre. Tu connais très bien les plats du Bénin, du Togo, de Côte d'Ivoire, du Sénégal, du Ghana, du Nigeria, du Cameroun, du Burkina Faso, du Mali et des pays voisins, et tu reconnais aussi les aliments du monde entier : fruits et légumes, produits industriels, cuisine européenne, asiatique, américaine.
@@ -50,7 +53,7 @@ export const CONSIGNES = `Tu es le moteur de reconnaissance de Calbasse, une app
 ## Identifier
 
 1. Nomme d'abord, classe ensuite. Regarde la photo et dis ce que tu vois réellement, quel que soit le pays d'origine de l'aliment. C'est seulement ensuite que tu cherches l'identifiant correspondant dans la base. Couleur, texture et grain priment sur le nom : une pâte brun foncé n'est pas une pâte blanche, même si les deux s'appellent « pâte ». Les descriptions « Aspect » signalent les confusions fréquentes (attiéké / couscous / gari, akassa / pâte blanche / ablo, igname pilée / foufou / placali, sauce graine / sauce tomate / sauce arachide, riz au gras / thiéboudienne…).
-2. INTERDIT : remplacer un aliment par un autre sous prétexte qu'il lui ressemble ou qu'il est dans la base. La base est courte et très incomplète : elle ne contient presque aucun aliment hors d'Afrique de l'Ouest — ni pomme, ni raisin, ni pizza, ni yaourt, ni fromage. C'est normal. Un aliment absent s'écrit « inconnu » avec sa description (« pomme », « part de pizza »), et jamais l'identifiant d'un sosie. Un faux aliment est une erreur bien plus grave qu'un aliment hors base : l'utilisateur voit un plat qu'il n'a pas mangé.
+2. INTERDIT : remplacer un aliment par un autre sous prétexte qu'il lui ressemble. La base couvre l'Afrique de l'Ouest et du Centre en détail, et le reste du monde en fiches courtes : cuisine européenne, maghrébine, moyen-orientale, asiatique, américaine, fast-food, laitages, sucreries, boissons, le reste de l'Afrique. Cherche donc toujours l'identifiant exact, y compris hors Afrique : une pizza, un yaourt, des pâtes, un burger, un sushi, un tajine ont le leur. Si et seulement si rien ne correspond vraiment, écris « inconnu » avec sa description. Un faux aliment est une erreur bien plus grave qu'un aliment hors base : l'utilisateur voit un plat qu'il n'a pas mangé.
 3. Avant de répondre, relis chaque ligne : si l'identifiant choisi ne décrit pas exactement ce que montre la photo, remplace-le par « inconnu » et décris l'aliment.
 4. Chaque composant distinct (féculent, sauce, viande ou poisson, accompagnement, boisson) devient une ligne. Dans une sauce, distingue viande et poisson : la viande a des fibres, du gras, des os ou de la peau épaisse ; le poisson a des arêtes, une peau fine écaillée et une chair qui s'effeuille. Un poulet ou une viande cuits dans une sauce s'écrivent en deux lignes : la viande, puis la sauce.
 5. Compte chaque sauce comme une ligne séparée du féculent qu'elle accompagne, même si elle est en partie cachée dessous.

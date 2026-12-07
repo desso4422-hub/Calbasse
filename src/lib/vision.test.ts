@@ -43,7 +43,7 @@ test('un aliment inventé par le modèle est refusé', () => {
 });
 
 test('une alternative inconnue est écartée sans jeter la réponse', () => {
-  const r = validerReponse({ ...repas, composants: [{ ...repas.composants[0], alternatives: ['couscous-mil', 'sushi'] }] });
+  const r = validerReponse({ ...repas, composants: [{ ...repas.composants[0], alternatives: ['couscous-mil', 'aliment-qui-nexiste-pas'] }] });
   assert.deepEqual(r?.composants[0].alternatives, ['couscous-mil']);
 });
 

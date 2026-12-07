@@ -189,10 +189,16 @@ var categories = [
   { id: "sauces", nom: "Sauces" },
   { id: "viandes", nom: "Viandes et poissons" },
   { id: "autres", nom: "\u0152ufs, haricots et autres" },
+  { id: "monde", nom: "Plats du monde" },
+  { id: "laitiers", nom: "Laitages" },
+  { id: "sucre", nom: "Sucr\xE9 et boissons" },
   { id: "fruits", nom: "Fruits et boissons" }
 ];
 function al(id, nom, categorie, [kcal, prot, gluc, lip], unite, uniteG, source, suitPortion, [couleur, contour], synonymes, description, uniteNote) {
   return { id, nom, categorie, kcal, prot, gluc, lip, unite, uniteG, uniteNote, source, suitPortion, couleur, contour, synonymes, description };
+}
+function am(id, nom, categorie, macros, unite, uniteG, suitPortion, couleurs, synonymes, description = "") {
+  return { ...al(id, nom, categorie, macros, unite, uniteG, E, suitPortion, couleurs, synonymes, description), bref: true };
 }
 var F = "FAO/INFOODS";
 var E = "estime";
@@ -456,7 +462,7 @@ var aliments = [
     F,
     true,
     ["#FBF8F0", "#E3DCCB"],
-    ["riz blanc", "riz", "riz sauce", "riz nature"],
+    ["riz blanc", "riz", "riz sauce", "riz nature", "riz bouilli", "riz basmati", "riz vapeur"],
     "Riz nature cuit, grains blancs. Ce que la sauce pos\xE9e dessus recouvre reste blanc."
   ),
   al(
@@ -586,7 +592,7 @@ var aliments = [
     E,
     true,
     ["#E8C27A", "#C9A158"],
-    ["igname frite", "yam frite", "dundu"],
+    ["igname frite", "yam frite", "dundu", "yam chips"],
     "B\xE2tonnets ou tranches d'igname frits, dor\xE9s, plus \xE9pais et plus p\xE2les que les frites de pomme de terre."
   ),
   al(
@@ -612,7 +618,7 @@ var aliments = [
     E,
     true,
     ["#F0C35A", "#D2A33C"],
-    ["frites", "frites de pomme de terre", "chips"],
+    ["frites", "frites de pomme de terre", "chips frites", "french fries", "pommes allumettes"],
     "Frites de pomme de terre dor\xE9es, fines et r\xE9guli\xE8res."
   ),
   al(
@@ -1170,7 +1176,195 @@ var aliments = [
   al("papaye", "Papaye", "fruits", [43, 0.5, 11, 0.3], "1 tranche", 150, F, true, ["#F28C4B", "#D67133"], ["papaye", "papaya"], "Tranches de papaye \xE0 chair orange et graines noires."),
   al("ananas", "Ananas", "fruits", [50, 0.5, 13, 0.1], "1 tranche", 120, F, true, ["#F1D15C", "#D3B23D"], ["ananas", "pineapple"], "Tranches ou morceaux d'ananas jaune."),
   al("bissap", "Bissap sucr\xE9", "fruits", [60, 0, 15, 0], "1 verre", 250, E, true, ["#8E1B3A", "#6D142C"], ["bissap", "fol\xE9r\xE9", "zobo", "jus d hibiscus", "sobolo"], "Boisson rouge fonc\xE9 \xE0 l'hibiscus, sucr\xE9e."),
-  al("gingembre", "Jus de gingembre", "fruits", [70, 0, 17, 0], "1 verre", 250, E, true, ["#E7D49A", "#C9B577"], ["gingembre", "jus de gingembre", "ginger", "nyamanku"], "Boisson jaune p\xE2le trouble au gingembre, sucr\xE9e.")
+  al("gingembre", "Jus de gingembre", "fruits", [70, 0, 17, 0], "1 verre", 250, E, true, ["#E7D49A", "#C9B577"], ["gingembre", "jus de gingembre", "ginger", "nyamanku"], "Boisson jaune p\xE2le trouble au gingembre, sucr\xE9e."),
+  // ——————————————————————————————————————————————————————————————
+  //  Le reste du monde. Fiches courtes : ces plats ne se confondent pas
+  //  entre eux comme les plats locaux, le modèle les connaît déjà bien.
+  // ——————————————————————————————————————————————————————————————
+  am("pain-mie", "Pain de mie", "cereales", [270, 8, 49, 4], "2 tranches", 60, true, ["#E8D7B5", "#C9B48C"], ["pain de mie", "toast", "pain carr\xE9", "sandwich bread"]),
+  am("baguette", "Baguette / pain blanc", "cereales", [270, 9, 55, 1.5], "1 morceau", 80, true, ["#E8D7B5", "#C9B48C"], ["baguette", "pain blanc", "pain fran\xE7ais"]),
+  am("pain-complet", "Pain complet", "cereales", [250, 9, 43, 3.5], "2 tranches", 60, true, ["#C9A97E", "#A98A5F"], ["pain complet", "pain c\xE9r\xE9ales", "pain int\xE9gral", "brown bread"]),
+  am("croissant", "Croissant", "cereales", [440, 8, 45, 25], "1 croissant", 60, false, ["#E7B86A", "#C79847"], ["croissant", "viennoiserie"]),
+  am("pain-chocolat", "Pain au chocolat", "cereales", [450, 8, 45, 26], "1 pi\xE8ce", 70, false, ["#8A5A3B", "#6B4229"], ["pain au chocolat", "chocolatine"]),
+  am("brioche", "Brioche", "cereales", [370, 8, 50, 15], "1 part", 60, true, ["#E8C487", "#C9A462"], ["brioche", "pain brioch\xE9"]),
+  am("cereales-petit-dej", "C\xE9r\xE9ales petit-d\xE9jeuner", "cereales", [380, 7, 80, 3], "1 bol", 40, true, ["#D9A441", "#B88326"], ["cereales", "corn flakes", "cornflakes", "muesli", "granola", "c\xE9r\xE9ales au lait", "weetabix"]),
+  am("crepe", "Cr\xEApe", "cereales", [220, 6, 30, 8], "1 cr\xEApe", 70, false, ["#E6C98F", "#C7A96D"], ["crepe", "cr\xEApe", "pancake", "pancakes"]),
+  am("gaufre", "Gaufre", "cereales", [290, 7, 35, 13], "1 gaufre", 80, false, ["#E0B86E", "#C0984D"], ["gaufre", "waffle"]),
+  am("biscotte", "Biscotte / pain grill\xE9", "cereales", [390, 12, 72, 6], "3 biscottes", 30, true, ["#E8D7B5", "#C9B48C"], ["biscotte", "pain grill\xE9", "cracker", "crackers"]),
+  am("semoule", "Semoule / couscous (grain)", "cereales", [115, 4, 23, 0.2], "1 assiette", 250, true, ["#EBD9AE", "#CCBA8D"], ["semoule", "couscous grain", "boulgour", "quinoa"]),
+  am("pain-pita", "Pain pita / naan", "cereales", [280, 9, 50, 4], "1 pain", 80, true, ["#E8D7B5", "#C9B48C"], ["pita", "naan", "chapati", "pain libanais", "galette de bl\xE9"]),
+  am("tortilla", "Tortilla / wrap", "cereales", [300, 8, 50, 8], "1 tortilla", 60, true, ["#E8D7B5", "#C9B48C"], ["tortilla", "wrap", "galette de ma\xEFs"]),
+  am("porridge-lait", "Porridge au lait", "cereales", [95, 3.5, 15, 2.5], "1 bol", 300, true, ["#EFE4CF", "#D2C3A6"], ["porridge lait", "bouillie lait"]),
+  am("pates-sauce-tomate", "P\xE2tes \xE0 la sauce tomate", "monde", [130, 4.5, 22, 2.5], "1 assiette", 300, true, ["#E08A5A", "#BE6B3E"], ["pates tomate", "spaghetti bolognaise", "penne tomate", "pates napolitaine"]),
+  am("pates-carbonara", "P\xE2tes carbonara / cr\xE8me", "monde", [210, 8, 20, 10], "1 assiette", 300, true, ["#EEDBA8", "#CFBC86"], ["carbonara", "pates creme", "pates au fromage", "mac and cheese", "macaroni cheese"]),
+  am("lasagne", "Lasagnes", "monde", [160, 8, 14, 8], "1 part", 300, true, ["#C96B43", "#A64F2B"], ["lasagne", "lasagnes", "gratin de pates"]),
+  am("riz-cantonais", "Riz cantonais / riz saut\xE9", "monde", [165, 5, 26, 4.5], "1 assiette", 280, true, ["#E2C77E", "#C2A75D"], ["riz cantonais", "riz saut\xE9", "fried rice", "nasi goreng"]),
+  am("puree", "Pur\xE9e de pommes de terre", "monde", [90, 2, 14, 3], "1 portion", 200, true, ["#F2E6C6", "#D4C7A3"], ["puree", "pur\xE9e", "mashed potatoes"]),
+  am("pomme-terre", "Pomme de terre bouillie / au four", "monde", [85, 2, 19, 0.1], "1 pomme de terre", 150, true, ["#E3CF9E", "#C4B07C"], ["pomme de terre", "patate", "potato", "pomme de terre au four"]),
+  am("gratin-dauphinois", "Gratin de pommes de terre", "monde", [150, 3.5, 15, 8], "1 part", 200, true, ["#E8CE93", "#C9AD6F"], ["gratin dauphinois", "gratin de pommes de terre"]),
+  am("chips", "Chips", "monde", [540, 6, 53, 33], "1 petit sachet", 40, true, ["#EEC663", "#CDA441"], ["chips", "crisps", "chips de pomme de terre"]),
+  am("pizza", "Pizza", "monde", [270, 11, 30, 11], "1 part", 125, true, ["#D96A3C", "#B44E25"], ["pizza", "part de pizza", "margherita", "pizza pepperoni"]),
+  am("burger", "Hamburger", "monde", [250, 13, 20, 13], "1 burger", 220, false, ["#B4712F", "#8F531A"], ["burger", "hamburger", "cheeseburger", "big mac", "sandwich burger"]),
+  am("hot-dog", "Hot-dog", "monde", [250, 10, 20, 15], "1 hot-dog", 140, false, ["#C96B43", "#A64F2B"], ["hot dog", "hotdog"]),
+  am("sandwich-jambon", "Sandwich jambon-fromage", "monde", [240, 11, 28, 9], "1 sandwich", 200, false, ["#E0C48B", "#C0A469"], ["sandwich", "sandwich jambon", "sandwich fromage", "club sandwich", "panini"]),
+  am("kebab", "Kebab / shawarma", "monde", [230, 14, 20, 11], "1 sandwich", 350, false, ["#C07A42", "#9C5C28"], ["kebab", "shawarma", "chawarma", "doner", "durum", "grec"]),
+  am("nuggets", "Nuggets de poulet", "monde", [290, 15, 16, 18], "6 nuggets", 100, true, ["#D9A74E", "#B8862D"], ["nuggets", "nugget", "chicken nuggets"]),
+  am("poulet-pane", "Poulet pan\xE9 / escalope pan\xE9e", "monde", [260, 20, 14, 14], "1 morceau", 150, false, ["#C98B4A", "#A66C2E"], ["poulet pane", "escalope panee", "schnitzel", "cordon bleu", "fried chicken", "poulet kfc"]),
+  am("steak", "Steak / viande grill\xE9e", "viandes", [240, 26, 0, 15], "1 steak", 150, false, ["#9A5B3C", "#7A432A"], ["steak", "bifteck", "entrecote", "viande grill\xE9e", "steak hach\xE9"]),
+  am("saucisse", "Saucisse", "viandes", [300, 14, 2, 26], "1 saucisse", 80, false, ["#A8542F", "#85401F"], ["saucisse", "merguez", "chipolata", "hot dog saucisse", "sausage"]),
+  am("jambon", "Jambon", "viandes", [145, 20, 1, 7], "2 tranches", 60, true, ["#E09A95", "#C17A75"], ["jambon", "jambon blanc", "ham", "charcuterie"]),
+  am("bacon", "Bacon / lard", "viandes", [400, 25, 1, 33], "3 tranches", 40, true, ["#C06A4A", "#9D4E31"], ["bacon", "lard", "lardons", "poitrine fum\xE9e"]),
+  am("poulet-roti", "Poulet r\xF4ti", "viandes", [200, 27, 0, 10], "1 morceau", 150, false, ["#C98B4A", "#A66C2E"], ["poulet roti", "poulet r\xF4ti", "poulet au four", "roast chicken"]),
+  am("quiche", "Quiche / tarte sal\xE9e", "monde", [260, 9, 20, 16], "1 part", 150, true, ["#E0B46C", "#C0944B"], ["quiche", "quiche lorraine", "tarte sal\xE9e", "tourte"]),
+  am("soupe-legumes", "Soupe de l\xE9gumes", "monde", [40, 1.5, 7, 0.8], "1 bol", 300, true, ["#C96B43", "#A64F2B"], ["soupe", "soupe de legumes", "potage", "velout\xE9", "minestrone"]),
+  am("salade-composee", "Salade compos\xE9e", "monde", [120, 6, 6, 8], "1 assiette", 250, true, ["#8FB55F", "#6D9341"], ["salade composee", "salade cesar", "caesar", "salade grecque", "buddha bowl", "poke bowl"]),
+  am("sushi", "Sushi / maki", "monde", [150, 6, 30, 1.5], "8 pi\xE8ces", 200, true, ["#E8DCC2", "#C9BDA0"], ["sushi", "maki", "california roll", "sashimi", "onigiri"]),
+  am("hachis", "Hachis parmentier / shepherd pie", "monde", [130, 8, 12, 5], "1 part", 300, true, ["#C98B4A", "#A66C2E"], ["hachis parmentier", "shepherds pie", "moussaka"]),
+  am("paella", "Paella", "monde", [160, 9, 20, 5], "1 assiette", 300, true, ["#E0A84B", "#BE882A"], ["paella", "riz aux fruits de mer"]),
+  am("fish-chips", "Poisson pan\xE9 / fish and chips", "monde", [230, 14, 18, 11], "1 portion", 200, false, ["#D9A74E", "#B8862D"], ["fish and chips", "poisson pane", "filet pan\xE9", "fish finger"]),
+  am("nouilles-sautees", "Nouilles saut\xE9es (chow mein)", "monde", [180, 6, 25, 6], "1 assiette", 280, true, ["#E2C77E", "#C2A75D"], ["nouilles sautees", "chow mein", "yakisoba", "pad thai", "lo mein"]),
+  am("soupe-nouilles", "Soupe de nouilles (ramen, pho)", "monde", [90, 5, 12, 2.5], "1 bol", 500, true, ["#D9B271", "#B99250"], ["ramen", "pho", "soupe de nouilles", "udon", "bun bo"]),
+  am("nem", "Nem / rouleau de printemps frit", "monde", [250, 8, 25, 13], "3 nems", 120, true, ["#D9A063", "#B88042"], ["nem", "nems", "rouleau de printemps", "spring roll", "samoussa", "samosa"]),
+  am("raviolis-vapeur", "Raviolis vapeur (dim sum)", "monde", [180, 9, 22, 6], "6 pi\xE8ces", 150, true, ["#EDE2C6", "#CEC3A5"], ["dim sum", "raviolis vapeur", "gyoza", "dumpling", "bao"]),
+  am("curry", "Curry (poulet, l\xE9gumes)", "monde", [150, 9, 9, 9], "1 assiette", 300, true, ["#D9962F", "#B87714"], ["curry", "curry de poulet", "tikka masala", "massaman", "butter chicken"]),
+  am("poulet-aigre-doux", "Poulet aigre-doux / \xE0 la sauce soja", "monde", [180, 14, 14, 7], "1 assiette", 250, true, ["#C96B2F", "#A54E16"], ["poulet aigre doux", "poulet sauce soja", "poulet caramel", "teriyaki", "general tso"]),
+  am("riz-biryani", "Biryani / riz \xE9pic\xE9 indien", "monde", [180, 7, 26, 5], "1 assiette", 300, true, ["#E0A84B", "#BE882A"], ["biryani", "riz indien", "pilaf", "pulao"]),
+  am("dahl", "Dahl / lentilles \xE9pic\xE9es", "monde", [110, 6, 15, 3], "1 bol", 250, true, ["#D9A63F", "#B8851F"], ["dahl", "dal", "lentilles indiennes", "curry de lentilles"]),
+  am("tofu", "Tofu", "autres", [130, 13, 2, 8], "1 portion", 120, true, ["#F2EDDC", "#D4CFB9"], ["tofu", "soja ferme"]),
+  am("couscous-plat", "Couscous (plat complet)", "monde", [150, 7, 22, 4], "1 assiette", 350, true, ["#E8D4A0", "#C9B57F"], ["couscous", "couscous royal", "seffa"]),
+  am("tajine", "Tajine", "monde", [130, 10, 10, 6], "1 assiette", 300, true, ["#D98B3F", "#B86B1F"], ["tajine", "tagine", "tajine poulet", "tajine agneau"]),
+  am("houmous", "Houmous", "monde", [170, 8, 14, 9], "1 portion", 100, true, ["#E5D6A8", "#C6B786"], ["houmous", "hummus", "pur\xE9e de pois chiches"]),
+  am("falafel", "Falafel", "monde", [330, 13, 32, 18], "5 boules", 100, true, ["#9C8A3F", "#7B6A22"], ["falafel", "falafels"]),
+  am("taboule", "Taboul\xE9", "monde", [130, 3, 20, 4], "1 portion", 150, true, ["#A8BE62", "#869C40"], ["taboule", "taboul\xE9", "salade de semoule"]),
+  am("brick", "Brick / b\xF6reki", "monde", [290, 9, 25, 17], "1 brick", 100, false, ["#D9A063", "#B88042"], ["brick", "bourek", "borek", "feuille de brick"]),
+  am("chorba", "Chorba / harira", "monde", [60, 3, 8, 2], "1 bol", 300, true, ["#C96B43", "#A64F2B"], ["chorba", "harira", "soupe marocaine"]),
+  am("kefta", "Kefta / brochette d\u2019agneau", "viandes", [250, 20, 2, 18], "2 brochettes", 150, false, ["#9A5B3C", "#7A432A"], ["kefta", "kofta", "brochette agneau", "chich kebab", "mouton grill\xE9"]),
+  am("agneau", "Viande de mouton / agneau", "viandes", [250, 25, 0, 17], "1 morceau", 120, false, ["#9A5B3C", "#7A432A"], ["agneau", "mouton", "gigot", "viande de mouton"]),
+  am("tacos-mexicain", "Tacos / burrito", "monde", [220, 11, 25, 9], "1 pi\xE8ce", 250, false, ["#D9843F", "#B8641F"], ["tacos", "burrito", "fajita", "quesadilla", "enchilada"]),
+  am("guacamole", "Guacamole", "monde", [160, 2, 9, 15], "1 portion", 80, true, ["#8DA33E", "#6C8128"], ["guacamole", "pur\xE9e d avocat"]),
+  am("haricots-rouges", "Haricots rouges / noirs", "autres", [130, 9, 22, 0.5], "1 louche", 150, true, ["#8B3A3A", "#6E2C2C"], ["haricots rouges", "black beans", "feijao", "frijoles", "chili con carne"]),
+  am("lait", "Lait", "laitiers", [62, 3.3, 4.8, 3.3], "1 verre", 250, true, ["#F3F0E6", "#D6D1BE"], ["lait", "lait de vache", "milk", "lait entier", "lait demi \xE9cr\xE9m\xE9"]),
+  am("lait-poudre", "Lait en poudre (pr\xE9par\xE9)", "laitiers", [70, 3.5, 5.5, 3.8], "1 verre", 250, true, ["#F3F0E6", "#D6D1BE"], ["lait en poudre", "nido", "peak", "lait concentr\xE9"]),
+  am("yaourt", "Yaourt nature", "laitiers", [60, 4, 5, 3], "1 pot", 125, true, ["#F3F0E6", "#D6D1BE"], ["yaourt", "yoghourt", "yogurt", "yaourt nature"]),
+  am("yaourt-sucre", "Yaourt sucr\xE9 / aux fruits", "laitiers", [95, 3.5, 15, 2.5], "1 pot", 125, true, ["#F3E3D0", "#D6C5B0"], ["yaourt sucr\xE9", "yaourt aux fruits", "danone", "activia"]),
+  am("fromage-blanc", "Fromage blanc / skyr", "laitiers", [75, 8, 4, 3], "1 pot", 150, true, ["#F3F0E6", "#D6D1BE"], ["fromage blanc", "skyr", "cottage cheese", "petit suisse"]),
+  am("fromage-dur", "Fromage (gouda, cheddar, emmental)", "laitiers", [370, 25, 1, 30], "1 portion", 40, true, ["#EFC762", "#CFA740"], ["fromage", "gouda", "cheddar", "emmental", "comt\xE9", "gruy\xE8re", "parmesan"]),
+  am("fromage-frais", "Fromage \xE0 tartiner / mozzarella", "laitiers", [250, 12, 3, 21], "1 portion", 50, true, ["#F6F2E6", "#D8D4C3"], ["mozzarella", "fromage \xE0 tartiner", "vache qui rit", "kiri", "feta", "ricotta"]),
+  am("beurre", "Beurre", "laitiers", [740, 0.7, 0.6, 82], "1 noix", 10, true, ["#F2D98A", "#D4BB68"], ["beurre", "margarine"]),
+  am("creme", "Cr\xE8me fra\xEEche", "laitiers", [290, 2.5, 3, 30], "1 cuill\xE8re", 30, true, ["#F6F1E2", "#D8D3C0"], ["creme fraiche", "cr\xE8me", "cr\xE8me liquide", "chantilly"]),
+  am("glace", "Glace / cr\xE8me glac\xE9e", "sucre", [200, 3.5, 24, 10], "2 boules", 100, true, ["#F2DDD2", "#D4BFB4"], ["glace", "creme glacee", "ice cream", "sorbet", "cornet"]),
+  am("oeuf-frit", "\u0152uf au plat / frit", "autres", [195, 13, 1, 15], "1 \u0153uf", 60, false, ["#F8E9B0", "#D9CA91"], ["oeuf au plat", "oeuf frit", "sunny side up"]),
+  am("thon-boite", "Thon en bo\xEEte", "viandes", [130, 26, 0, 3], "1 bo\xEEte", 80, true, ["#C8B79A", "#A9987B"], ["thon en boite", "thon conserve", "sardine en boite", "maquereau boite"]),
+  am("saumon", "Saumon", "viandes", [200, 22, 0, 13], "1 pav\xE9", 130, false, ["#E99573", "#C77551"], ["saumon", "salmon", "saumon fum\xE9", "truite"]),
+  am("fruits-mer", "Fruits de mer", "viandes", [90, 18, 2, 1.5], "1 portion", 120, true, ["#8FB3C9", "#6D93A9"], ["fruits de mer", "moules", "calamar", "poulpe", "huitres", "seiche"]),
+  am("lentilles", "Lentilles", "autres", [115, 9, 20, 0.4], "1 louche", 150, true, ["#7E6A3C", "#5F4E26"], ["lentilles", "lentille", "pois cass\xE9s"]),
+  am("pois-chiches", "Pois chiches", "autres", [160, 9, 27, 2.6], "1 louche", 150, true, ["#D9C089", "#B9A068"], ["pois chiches", "chickpeas", "garbanzo"]),
+  am("noix", "Noix, amandes, noix de cajou", "autres", [600, 20, 20, 50], "1 poign\xE9e", 30, true, ["#C9935A", "#A87740"], ["noix", "amandes", "cajou", "noisettes", "pistaches", "noix de cajou", "fruits secs"]),
+  am("legumes-vapeur", "L\xE9gumes vapeur / saut\xE9s", "autres", [50, 2, 8, 1], "1 portion", 150, true, ["#8FB55F", "#6D9341"], ["legumes vapeur", "brocoli", "haricots verts", "courgette", "petits pois", "epinards", "legumes sautes"]),
+  am("tomate", "Tomate", "autres", [20, 0.9, 3.9, 0.2], "1 tomate", 120, true, ["#D94A3D", "#B52C21"], ["tomate", "tomates", "tomato"]),
+  am("concombre", "Concombre", "autres", [15, 0.7, 3.6, 0.1], "1 portion", 100, true, ["#8FBF6A", "#6D9D48"], ["concombre", "cucumber"]),
+  am("carotte", "Carotte", "autres", [35, 0.9, 8, 0.2], "1 carotte", 80, true, ["#E08534", "#BE6614"], ["carotte", "carottes", "carrot"]),
+  am("mais", "Ma\xEFs en grains", "cereales", [95, 3.4, 19, 1.5], "1 portion", 120, true, ["#E8C44B", "#C7A32A"], ["mais", "ma\xEFs", "corn", "mais doux", "epi de mais"]),
+  am("champignons", "Champignons", "autres", [25, 3, 1, 0.3], "1 portion", 100, true, ["#C7B49A", "#A8957B"], ["champignons", "mushroom", "pleurote"]),
+  am("olives", "Olives", "autres", [150, 1, 4, 15], "1 poign\xE9e", 40, true, ["#6E7B3F", "#4F5C22"], ["olives", "olive"]),
+  am("pomme", "Pomme", "fruits", [52, 0.3, 14, 0.2], "1 pomme", 150, false, ["#D94A3D", "#B52C21"], ["pomme", "apple"]),
+  am("orange", "Orange / mandarine", "fruits", [47, 0.9, 12, 0.1], "1 orange", 150, false, ["#F2962B", "#D3770C"], ["orange", "mandarine", "clementine", "tangerine"]),
+  am("raisin", "Raisin", "fruits", [69, 0.7, 18, 0.2], "1 grappe", 120, true, ["#7A4B8C", "#5B2E6D"], ["raisin", "raisins", "grapes"]),
+  am("fraise", "Fraise", "fruits", [32, 0.7, 8, 0.3], "1 portion", 150, true, ["#D93A54", "#B51C36"], ["fraise", "fraises", "strawberry"]),
+  am("pasteque", "Past\xE8que / melon", "fruits", [30, 0.6, 8, 0.2], "1 tranche", 200, true, ["#E8556A", "#C6374B"], ["pasteque", "past\xE8que", "melon", "watermelon"]),
+  am("goyave", "Goyave", "fruits", [68, 2.6, 14, 1], "1 goyave", 120, false, ["#E8A07A", "#C78159"], ["goyave", "guava"]),
+  am("citron", "Citron", "fruits", [29, 1.1, 9, 0.3], "1 citron", 80, false, ["#F2DE4B", "#D3BF2B"], ["citron", "lime", "lemon"]),
+  am("coco", "Noix de coco", "fruits", [350, 3.3, 15, 33], "1 portion", 80, true, ["#F2EBDD", "#D4CDBE"], ["coco", "noix de coco", "coconut"]),
+  am("datte", "Dattes", "fruits", [280, 2.5, 70, 0.4], "5 dattes", 40, true, ["#8A5A3B", "#6B4229"], ["datte", "dattes", "dates"]),
+  am("corossol", "Corossol / fruit de la passion", "fruits", [60, 1, 15, 0.3], "1 fruit", 150, false, ["#C9D98E", "#A7B86C"], ["corossol", "fruit de la passion", "maracuja", "soursop"]),
+  am("anacarde-pomme", "Pomme cajou / anacarde", "fruits", [45, 0.8, 10, 0.3], "1 fruit", 80, false, ["#F2B33B", "#D4951F"], ["pomme cajou", "anacarde", "pomme d anacarde"]),
+  am("kiwi", "Kiwi", "fruits", [60, 1.1, 14, 0.5], "1 kiwi", 80, false, ["#8FB55F", "#6D9341"], ["kiwi"]),
+  am("chocolat", "Chocolat", "sucre", [540, 7, 55, 32], "1 barre", 40, true, ["#5C3A24", "#3F2514"], ["chocolat", "tablette", "chocolat au lait", "snickers", "bounty", "barre chocolat\xE9e"]),
+  am("biscuit", "Biscuits / g\xE2teaux secs", "sucre", [470, 6, 65, 20], "4 biscuits", 40, true, ["#D9A963", "#B88942"], ["biscuit", "biscuits", "cookies", "petit beurre", "galette", "gateau sec", "digestive"]),
+  am("gateau", "G\xE2teau / part de cake", "sucre", [380, 5, 50, 17], "1 part", 100, true, ["#C98B4A", "#A66C2E"], ["gateau", "g\xE2teau", "cake", "part de gateau", "muffin", "brownie", "tarte sucr\xE9e"]),
+  am("bonbon", "Bonbons", "sucre", [380, 0, 95, 0], "1 poign\xE9e", 30, true, ["#E8556A", "#C6374B"], ["bonbon", "bonbons", "sucette", "chewing gum sucr\xE9", "candy"]),
+  am("confiture", "Confiture / miel", "sucre", [290, 0.4, 70, 0], "1 cuill\xE8re", 20, true, ["#C9442E", "#A62613"], ["confiture", "miel", "honey", "jam", "nutella", "pate a tartiner"]),
+  am("sucre", "Sucre", "sucre", [400, 0, 100, 0], "1 morceau", 5, true, ["#F6F2E6", "#D8D4C3"], ["sucre", "sugar", "morceau de sucre"]),
+  am("popcorn", "Pop-corn", "sucre", [420, 9, 60, 15], "1 bol", 40, true, ["#F2E2B8", "#D4C496"], ["popcorn", "pop corn", "mais souffle"]),
+  am("yaourt-glace", "Dessert lact\xE9 / flan", "sucre", [130, 3.5, 20, 4], "1 pot", 120, true, ["#E8CE93", "#C9AD6F"], ["flan", "creme dessert", "danette", "pudding", "mousse au chocolat", "tiramisu"]),
+  am("eau", "Eau", "fruits", [0, 0, 0, 0], "1 verre", 250, true, ["#BBD9E8", "#99B7C6"], ["eau", "water", "eau min\xE9rale"]),
+  am("cafe", "Caf\xE9", "fruits", [2, 0.1, 0, 0], "1 tasse", 150, true, ["#5C3A24", "#3F2514"], ["cafe", "caf\xE9", "nescafe", "expresso", "coffee"]),
+  am("cafe-lait-sucre", "Caf\xE9 ou th\xE9 au lait sucr\xE9", "fruits", [60, 1.5, 10, 1.5], "1 tasse", 200, true, ["#B98A5E", "#97683C"], ["cafe au lait", "the au lait", "nescafe sucre", "lipton sucre", "cafe sucre"]),
+  am("the", "Th\xE9 / infusion", "fruits", [1, 0, 0, 0], "1 tasse", 200, true, ["#C9A963", "#A88942"], ["the", "th\xE9", "infusion", "tisane", "green tea"]),
+  am("soda", "Soda sucr\xE9", "fruits", [42, 0, 10.6, 0], "1 canette", 330, true, ["#5C3A24", "#3F2514"], ["soda", "coca", "coca cola", "fanta", "sprite", "pepsi", "limonade", "boisson gazeuse"]),
+  am("jus-fruit", "Jus de fruit", "fruits", [46, 0.5, 11, 0.1], "1 verre", 250, true, ["#F2962B", "#D3770C"], ["jus de fruit", "jus d orange", "jus de mangue", "jus ananas", "juice"]),
+  am("boisson-energie", "Boisson \xE9nergisante", "fruits", [45, 0, 11, 0], "1 canette", 250, true, ["#C9D94B", "#A7B82B"], ["boisson energisante", "red bull", "monster", "xxl energy", "power horse"]),
+  am("biere", "Bi\xE8re", "fruits", [43, 0.5, 3.6, 0], "1 bouteille", 330, true, ["#E8B84B", "#C7982B"], ["biere", "bi\xE8re", "beer", "flag", "castel", "beaufort"]),
+  am("vin", "Vin", "fruits", [82, 0.1, 2.6, 0], "1 verre", 150, true, ["#7A2B3F", "#5B0E20"], ["vin", "vin rouge", "vin blanc", "wine"]),
+  am("lait-vegetal", "Lait v\xE9g\xE9tal (soja, amande)", "laitiers", [40, 1.5, 3, 2], "1 verre", 250, true, ["#EFE8DA", "#D1CABC"], ["lait de soja", "lait d amande", "lait vegetal", "soy milk"]),
+  am("smoothie", "Smoothie / milkshake", "sucre", [90, 2, 15, 2.5], "1 verre", 300, true, ["#E8A0A8", "#C77F87"], ["smoothie", "milkshake", "frappe", "jus mix\xE9"]),
+  am("yaourt-boire", "Yaourt \xE0 boire", "laitiers", [75, 3, 12, 1.5], "1 bouteille", 250, true, ["#F3E3D0", "#D6C5B0"], ["yaourt a boire", "yoplait", "actimel", "lait ferment\xE9"]),
+  am("injera", "Injera", "monde", [150, 4, 30, 0.8], "1 galette", 200, true, ["#D9C9A8", "#BAAA89"], ["injera", "enjera", "galette ethiopienne"]),
+  am("doro-wat", "Doro wat / rago\xFBt \xE9thiopien", "monde", [160, 13, 6, 9], "1 portion", 250, true, ["#B04A2A", "#8D2E12"], ["doro wat", "wot", "ragout ethiopien", "shiro"]),
+  am("pondu", "Pondu / saka-saka (feuilles de manioc)", "sauces", [140, 5, 7, 11], "1 louche", 150, true, ["#3F5E2A", "#2A4417"], ["pondu", "saka saka", "feuilles de manioc", "mpondu", "kisangani"]),
+  am("matoke", "Matoke / banane plantain vapeur", "cereales", [110, 1, 27, 0.3], "1 portion", 250, true, ["#E9C46A", "#CFA94B"], ["matoke", "matooke", "banane vapeur"]),
+  am("ugali", "Ugali / sadza / nshima", "cereales", [110, 2, 24, 0.4], "1 part", 250, true, ["#F3EFE2", "#D6D1BE"], ["ugali", "sadza", "nshima", "pap ma\xEFs", "fufu de ma\xEFs"]),
+  am("sukuma", "Sukuma wiki / chou saut\xE9", "autres", [60, 3, 6, 3], "1 portion", 150, true, ["#8FB55F", "#6D9341"], ["sukuma wiki", "chou saut\xE9", "collard greens"]),
+  am("koshari", "Koshari", "monde", [160, 6, 28, 3], "1 assiette", 350, true, ["#C9843F", "#A7641F"], ["koshari", "koshary", "kushari"]),
+  am("foul", "Foul medames / f\xE8ves", "autres", [110, 7, 16, 2.5], "1 bol", 250, true, ["#7E6A3C", "#5F4E26"], ["foul", "ful medames", "feves", "f\xE8ve \xE9gyptienne"]),
+  am("molokheya", "Molokheya / cor\xE8te", "sauces", [70, 4, 6, 3.5], "1 louche", 150, true, ["#3F5E2A", "#2A4417"], ["molokheya", "mouloukhia", "corete", "crincrin"]),
+  am("bobotie", "Bobotie / rago\xFBt sud-africain", "monde", [180, 12, 10, 10], "1 part", 250, true, ["#D9A273", "#B88150"], ["bobotie", "chakalaka", "bunny chow"]),
+  am("mandazi", "Mandazi / beignet est-africain", "sucre", [350, 7, 45, 16], "2 pi\xE8ces", 80, true, ["#D9A963", "#B88942"], ["mandazi", "beignet est africain", "vitumbua"]),
+  am("plantain-frit", "Chips de plantain", "monde", [500, 2, 60, 28], "1 sachet", 50, true, ["#E8B84B", "#C7982B"], ["chips de plantain", "plantain chips", "banane chips"]),
+  am("manioc-frit", "Manioc frit", "cereales", [270, 1.5, 38, 12], "1 portion", 180, true, ["#EFE4CF", "#D2C3A6"], ["manioc frit", "cassava chips", "atieke frit"]),
+  am("patate-frite", "Patate douce frite", "cereales", [230, 2, 33, 10], "1 portion", 180, true, ["#E08534", "#BE6614"], ["patate douce frite", "sweet potato fries"]),
+  am("ratatouille", "Ratatouille / l\xE9gumes mijot\xE9s", "monde", [70, 1.5, 8, 3.5], "1 portion", 200, true, ["#D9A273", "#B88150"], ["ratatouille", "legumes mijotes", "caponata"]),
+  am("risotto", "Risotto", "monde", [160, 4, 24, 5], "1 assiette", 300, true, ["#EEDBA8", "#CFBC86"], ["risotto", "riz cremeux"]),
+  am("gnocchi", "Gnocchi", "monde", [160, 4, 30, 2], "1 assiette", 250, true, ["#F2E6C6", "#D4C7A3"], ["gnocchi", "gnocchis"]),
+  am("polenta", "Polenta", "cereales", [100, 2, 22, 0.5], "1 portion", 250, true, ["#E8C44B", "#C7A32A"], ["polenta", "semoule de mais"]),
+  am("blanquette", "Blanquette / rago\xFBt en sauce blanche", "monde", [140, 13, 5, 8], "1 assiette", 300, true, ["#EEDBA8", "#CFBC86"], ["blanquette", "fricassee", "ragout creme", "stroganoff"]),
+  am("pot-au-feu", "Pot-au-feu / b\u0153uf mijot\xE9", "monde", [110, 11, 6, 4.5], "1 assiette", 350, true, ["#D9A273", "#B88150"], ["pot au feu", "boeuf bourguignon", "goulash", "ragout de boeuf", "daube"]),
+  am("choucroute", "Choucroute", "monde", [130, 8, 5, 9], "1 assiette", 350, true, ["#E0D7B8", "#C1B899"], ["choucroute", "sauerkraut"]),
+  am("cassoulet", "Cassoulet / haricots \xE0 la viande", "monde", [160, 10, 14, 7], "1 assiette", 350, true, ["#C9843F", "#A7641F"], ["cassoulet", "haricots viande", "baked beans"]),
+  am("croque-monsieur", "Croque-monsieur", "monde", [280, 14, 22, 15], "1 croque", 180, false, ["#E0C48B", "#C0A469"], ["croque monsieur", "croque madame", "toast fromage"]),
+  am("pate-rillettes", "P\xE2t\xE9 / rillettes / terrine", "viandes", [320, 14, 1, 28], "1 portion", 50, true, ["#C09070", "#9E6E4E"], ["pate", "pat\xE9", "rillettes", "terrine", "foie gras", "mortadelle"]),
+  am("saucisson", "Saucisson / salami", "viandes", [420, 22, 2, 36], "5 tranches", 40, true, ["#A8542F", "#85401F"], ["saucisson", "salami", "chorizo", "pepperoni"]),
+  am("tarte-legumes", "Tarte aux l\xE9gumes / pissaladi\xE8re", "monde", [210, 6, 22, 11], "1 part", 150, true, ["#D9A273", "#B88150"], ["tarte aux legumes", "pissaladiere", "tarte oignon"]),
+  am("bruschetta", "Bruschetta / tartine garnie", "monde", [230, 7, 28, 10], "1 tartine", 100, false, ["#E0C48B", "#C0A469"], ["bruschetta", "tartine", "avocado toast", "pain garni"]),
+  am("omelette-espagnole", "Tortilla espagnole", "monde", [180, 7, 13, 11], "1 part", 150, true, ["#F2C94C", "#D9AE2E"], ["tortilla espagnole", "omelette pomme de terre", "frittata"]),
+  am("pierogi", "Raviolis / pierogi / tortellini", "monde", [200, 7, 28, 6], "1 assiette", 250, true, ["#F2E6C6", "#D4C7A3"], ["raviolis", "pierogi", "tortellini", "ravioli"]),
+  am("bibimbap", "Bibimbap / riz cor\xE9en", "monde", [150, 7, 22, 4], "1 bol", 350, true, ["#C96B2F", "#A54E16"], ["bibimbap", "riz coreen"]),
+  am("kimchi", "Kimchi / l\xE9gumes ferment\xE9s", "autres", [30, 1.5, 4, 0.5], "1 portion", 80, true, ["#C9442E", "#A62613"], ["kimchi", "legumes fermentes", "achard"]),
+  am("tempura", "Tempura / beignets de l\xE9gumes", "monde", [280, 7, 28, 16], "1 portion", 120, true, ["#D9A063", "#B88042"], ["tempura", "beignets de legumes", "pakora", "bhaji"]),
+  am("satay", "Brochettes satay / yakitori", "viandes", [220, 20, 5, 13], "3 brochettes", 120, false, ["#9A5B3C", "#7A432A"], ["satay", "yakitori", "brochette asiatique", "sate"]),
+  am("rendang", "Rendang / curry sec", "monde", [190, 15, 6, 12], "1 portion", 250, true, ["#8A4A2A", "#6B2E14"], ["rendang", "curry sec", "beef rendang"]),
+  am("congee", "Congee / riz bouilli clair", "cereales", [55, 1.5, 11, 0.3], "1 bol", 350, true, ["#F3EFE2", "#D6D1BE"], ["congee", "jook", "riz bouilli clair", "soupe de riz"]),
+  am("mochi", "Mochi / p\xE2tisserie asiatique", "sucre", [250, 3, 55, 2], "2 pi\xE8ces", 60, true, ["#F2DDD2", "#D4BFB4"], ["mochi", "daifuku", "patisserie asiatique"]),
+  am("edamame", "Edamame", "autres", [120, 11, 9, 5], "1 portion", 100, true, ["#8FB55F", "#6D9341"], ["edamame", "feves de soja"]),
+  am("vermicelle-riz", "Vermicelles de riz", "cereales", [110, 2, 25, 0.2], "1 assiette", 250, true, ["#F3EFE2", "#D6D1BE"], ["vermicelle de riz", "bun", "mi fen", "nouilles de riz"]),
+  am("nachos", "Nachos", "monde", [450, 10, 50, 24], "1 portion", 120, true, ["#E8B84B", "#C7982B"], ["nachos", "doritos", "tortilla chips"]),
+  am("cheesecake", "Cheesecake", "sucre", [320, 6, 30, 20], "1 part", 120, true, ["#F2E3C0", "#D4C59E"], ["cheesecake", "gateau au fromage"]),
+  am("donut", "Donut / beignet sucr\xE9", "sucre", [420, 5, 50, 22], "1 donut", 70, false, ["#D98E6A", "#B56F4C"], ["donut", "doughnut", "beignet sucre"]),
+  am("bagel", "Bagel", "cereales", [270, 10, 52, 1.5], "1 bagel", 100, false, ["#E8D7B5", "#C9B48C"], ["bagel", "pain rond"]),
+  am("ribs", "Travers de porc / ribs", "viandes", [290, 22, 5, 20], "1 portion", 200, false, ["#9A5B3C", "#7A432A"], ["ribs", "travers de porc", "pulled pork", "barbecue"]),
+  am("cornbread", "Pain de ma\xEFs / cornbread", "cereales", [300, 6, 45, 10], "1 part", 80, true, ["#E8C44B", "#C7A32A"], ["cornbread", "pain de mais"]),
+  am("pancake-sirop", "Pancakes au sirop", "sucre", [280, 6, 45, 8], "3 pancakes", 150, true, ["#E6C98F", "#C7A96D"], ["pancakes sirop", "pancake maple"]),
+  am("pain-beurre", "Pain beurre", "cereales", [330, 9, 48, 12], "1 morceau", 120, true, ["#E8D7B5", "#C9B48C"], ["pain beurre", "pain au beurre", "pain margarine"]),
+  am("pain-perdu", "Pain perdu / french toast", "sucre", [250, 8, 30, 11], "2 tranches", 120, true, ["#E6C98F", "#C7A96D"], ["pain perdu", "french toast"]),
+  am("beurre-cacahuete", "Beurre de cacahu\xE8te", "autres", [590, 25, 20, 50], "1 cuill\xE8re", 20, true, ["#C9935A", "#A87740"], ["beurre de cacahuete", "peanut butter", "pate d arachide tartiner"]),
+  am("compote", "Compote de fruits", "fruits", [70, 0.4, 17, 0.1], "1 pot", 100, true, ["#E8C47A", "#C9A458"], ["compote", "pur\xE9e de fruits", "applesauce"]),
+  am("barre-cereales", "Barre de c\xE9r\xE9ales", "sucre", [420, 6, 65, 14], "1 barre", 30, false, ["#D9A963", "#B88942"], ["barre de cereales", "barre energetique", "granola bar"]),
+  am("yaourt-grec", "Yaourt grec", "laitiers", [110, 9, 4, 6], "1 pot", 150, true, ["#F3F0E6", "#D6D1BE"], ["yaourt grec", "greek yogurt", "skyr epais"]),
+  am("bouillie-bebe", "Bouillie infantile", "cereales", [90, 2.5, 15, 2], "1 bol", 200, true, ["#EFE4CF", "#D2C3A6"], ["bouillie bebe", "cerelac", "bouillie infantile", "bl\xE9dine"]),
+  am("mayonnaise", "Mayonnaise", "sauces", [700, 1, 2, 76], "1 cuill\xE8re", 15, true, ["#F6F2E6", "#D8D4C3"], ["mayonnaise", "mayo"]),
+  am("ketchup", "Ketchup", "sauces", [110, 1.2, 25, 0.2], "1 cuill\xE8re", 15, true, ["#D94A3D", "#B52C21"], ["ketchup", "sauce tomate industrielle"]),
+  am("moutarde", "Moutarde", "sauces", [100, 6, 6, 6], "1 cuill\xE8re", 10, true, ["#D9C04B", "#B8A02B"], ["moutarde", "mustard"]),
+  am("vinaigrette", "Vinaigrette", "sauces", [450, 0.5, 4, 48], "1 cuill\xE8re", 15, true, ["#C9B46A", "#A89448"], ["vinaigrette", "sauce salade", "sauce cesar"]),
+  am("sauce-soja", "Sauce soja", "sauces", [55, 8, 5, 0], "1 cuill\xE8re", 10, true, ["#3F2514", "#2A1708"], ["sauce soja", "soy sauce", "sauce nuoc mam", "sauce huitre"]),
+  am("piment-sauce", "Sauce piment / pili-pili", "sauces", [90, 2, 10, 4], "1 cuill\xE8re", 15, true, ["#C9442E", "#A62613"], ["piment", "pili pili", "sauce piment", "harissa", "shito", "sriracha"]),
+  am("bouillon-cube", "Bouillon cube (pr\xE9par\xE9)", "sauces", [10, 0.4, 1, 0.4], "1 bol", 200, true, ["#D9A441", "#B88326"], ["bouillon", "maggi", "jumbo", "cube maggi", "bouillon cube"]),
+  am("huile-olive", "Huile d\u2019olive", "sauces", [880, 0, 0, 100], "1 cuill\xE8re", 12, true, ["#9CA83F", "#7B8722"], ["huile d olive", "olive oil"]),
+  am("chocolat-chaud", "Chocolat chaud / Milo", "sucre", [80, 3, 12, 2], "1 tasse", 250, true, ["#5C3A24", "#3F2514"], ["milo", "ovaltine", "chocolat chaud", "bournvita", "chocolat au lait chaud"]),
+  am("bubble-tea", "Bubble tea", "sucre", [90, 1, 20, 1], "1 verre", 400, true, ["#C9A963", "#A88942"], ["bubble tea", "boba", "the aux perles"]),
+  am("eau-coco", "Eau de coco", "fruits", [20, 0.7, 4, 0.2], "1 verre", 250, true, ["#E8F2E2", "#C9D4C3"], ["eau de coco", "coconut water"]),
+  am("sirop-menthe", "Sirop dilu\xE9 / grenadine", "sucre", [50, 0, 13, 0], "1 verre", 250, true, ["#C9442E", "#A62613"], ["sirop", "grenadine", "sirop de menthe", "diluted squash"]),
+  am("lait-concentre", "Lait concentr\xE9 sucr\xE9", "laitiers", [320, 8, 55, 8], "1 cuill\xE8re", 20, true, ["#F3E3D0", "#D6C5B0"], ["lait concentre", "lait concentr\xE9 sucr\xE9", "condensed milk"]),
+  am("whisky", "Alcool fort", "fruits", [250, 0, 0, 0], "1 verre", 40, true, ["#B07A2F", "#8E5A12"], ["whisky", "vodka", "rhum", "gin", "liqueur", "sodabi"])
 ];
 var index = new Map(aliments.map((a) => [a.id, a]));
 
@@ -1490,10 +1684,12 @@ function texteCatalogue() {
   const parCategorie = /* @__PURE__ */ new Map();
   for (const a of aliments) {
     const lignes = parCategorie.get(a.categorie) ?? [];
+    const tete = `- ${a.id} \u2014 ${a.nom}` + (a.synonymes.length ? ` (aussi : ${a.synonymes.join(", ")})` : "");
+    const mesure = `${a.unite} \u2248 ${a.uniteG} g${a.uniteNote ? ` ${a.uniteNote}` : ""}`;
     lignes.push(
-      `- ${a.id} \u2014 ${a.nom}` + (a.synonymes.length ? ` (aussi : ${a.synonymes.join(", ")})` : "") + `
+      a.bref ? `${tete} \u2014 ${mesure}${a.description ? ` \u2014 ${a.description}` : ""}` : `${tete}
   Aspect : ${a.description}
-  Mesure habituelle : ${a.unite} \u2248 ${a.uniteG} g${a.uniteNote ? ` ${a.uniteNote}` : ""}`
+  Mesure habituelle : ${mesure}`
     );
     parCategorie.set(a.categorie, lignes);
   }
@@ -1501,6 +1697,8 @@ function texteCatalogue() {
 ${lignes.join("\n")}`);
   const plats = platsComposes.map((p) => `- ${p.nom} : ${p.lignes.map((l) => `${l.alimentId} ${l.grammes} g`).join(" + ")}`).join("\n");
   return `## Aliments connus (choisis uniquement parmi ces identifiants)
+
+Les plats d'Afrique de l'Ouest et du Centre ont une fiche d\xE9taill\xE9e, avec un \xAB Aspect \xBB qui dit comment les distinguer les uns des autres. Les plats du reste du monde tiennent sur une ligne : tu les connais d\xE9j\xE0.
 
 ${sections.join("\n\n")}
 
@@ -1515,7 +1713,7 @@ var CONSIGNES = `Tu es le moteur de reconnaissance de Calbasse, une application 
 ## Identifier
 
 1. Nomme d'abord, classe ensuite. Regarde la photo et dis ce que tu vois r\xE9ellement, quel que soit le pays d'origine de l'aliment. C'est seulement ensuite que tu cherches l'identifiant correspondant dans la base. Couleur, texture et grain priment sur le nom : une p\xE2te brun fonc\xE9 n'est pas une p\xE2te blanche, m\xEAme si les deux s'appellent \xAB p\xE2te \xBB. Les descriptions \xAB Aspect \xBB signalent les confusions fr\xE9quentes (atti\xE9k\xE9 / couscous / gari, akassa / p\xE2te blanche / ablo, igname pil\xE9e / foufou / placali, sauce graine / sauce tomate / sauce arachide, riz au gras / thi\xE9boudienne\u2026).
-2. INTERDIT : remplacer un aliment par un autre sous pr\xE9texte qu'il lui ressemble ou qu'il est dans la base. La base est courte et tr\xE8s incompl\xE8te : elle ne contient presque aucun aliment hors d'Afrique de l'Ouest \u2014 ni pomme, ni raisin, ni pizza, ni yaourt, ni fromage. C'est normal. Un aliment absent s'\xE9crit \xAB inconnu \xBB avec sa description (\xAB pomme \xBB, \xAB part de pizza \xBB), et jamais l'identifiant d'un sosie. Un faux aliment est une erreur bien plus grave qu'un aliment hors base : l'utilisateur voit un plat qu'il n'a pas mang\xE9.
+2. INTERDIT : remplacer un aliment par un autre sous pr\xE9texte qu'il lui ressemble. La base couvre l'Afrique de l'Ouest et du Centre en d\xE9tail, et le reste du monde en fiches courtes : cuisine europ\xE9enne, maghr\xE9bine, moyen-orientale, asiatique, am\xE9ricaine, fast-food, laitages, sucreries, boissons, le reste de l'Afrique. Cherche donc toujours l'identifiant exact, y compris hors Afrique : une pizza, un yaourt, des p\xE2tes, un burger, un sushi, un tajine ont le leur. Si et seulement si rien ne correspond vraiment, \xE9cris \xAB inconnu \xBB avec sa description. Un faux aliment est une erreur bien plus grave qu'un aliment hors base : l'utilisateur voit un plat qu'il n'a pas mang\xE9.
 3. Avant de r\xE9pondre, relis chaque ligne : si l'identifiant choisi ne d\xE9crit pas exactement ce que montre la photo, remplace-le par \xAB inconnu \xBB et d\xE9cris l'aliment.
 4. Chaque composant distinct (f\xE9culent, sauce, viande ou poisson, accompagnement, boisson) devient une ligne. Dans une sauce, distingue viande et poisson : la viande a des fibres, du gras, des os ou de la peau \xE9paisse ; le poisson a des ar\xEAtes, une peau fine \xE9caill\xE9e et une chair qui s'effeuille. Un poulet ou une viande cuits dans une sauce s'\xE9crivent en deux lignes : la viande, puis la sauce.
 5. Compte chaque sauce comme une ligne s\xE9par\xE9e du f\xE9culent qu'elle accompagne, m\xEAme si elle est en partie cach\xE9e dessous.
