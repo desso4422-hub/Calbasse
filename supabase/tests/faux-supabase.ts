@@ -33,6 +33,7 @@ const CODE_EMAIL = '123456';                       // le « code reçu par e-mai
 const essais = new Map<string, number>();
 const soldes = new Map<string, number>();
 const offerts = new Set<string>();
+const payeurs = new Set<string>();                 // a déjà payé : plus de scan gratuit par jour
 
 const forfait = (id: string): Premium => {
   const a = abonnements.get(id);
@@ -42,6 +43,10 @@ const activer = (id: string, plan: 'mensuel' | 'annuel', jours: number) => {
   const a = abonnements.get(id);
   abonnements.set(id, { plan, fin: Math.max(Date.now(), a?.fin ?? 0) + jours * 86_400_000 });
 };
+
+// Scans du jour avant de puiser dans la réserve : qui a payé n'a plus le gratuit quotidien.
+const quotaJour = (id: string, gratuit: number, premium: number) =>
+  forfait(id) ? premium : payeurs.has(id) && (soldes.get(id) ?? 0) > 0 ? 0 : gratuit;
 
 const jourLagos = () => new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
 const compte = (s: Scan) => s.statut === 'ok' || (s.statut === 'en_cours' && Date.now() - s.cree < 180_000);
@@ -65,8 +70,9 @@ const depots: Depots = {
     const jour = jourLagos();
     const f = forfait(id);
     const solde = soldes.get(id) ?? 0;
-    const limite = gratuit + solde;
-    const etat = { premium: f, illimite: false, solde, gratuitsRestants: gratuit };
+    const quota = quotaJour(id, gratuit, premium);
+    const limite = quota + solde;
+    const etat = { premium: f, illimite: false, solde, gratuitsRestants: quota };
     const existant = scans.find((s) => s.user === id && s.cle === cle);
     const autres = scans.filter((s) => s.user === id && s.jour === jour && s.cle !== cle && compte(s)).length;
     if (existant && (existant.statut === 'ok' || existant.statut === 'hors_sujet')) {
@@ -79,7 +85,7 @@ const depots: Depots = {
     const s: Scan = existant ?? { id: crypto.randomUUID(), user: id, cle, jour, statut: 'en_cours', cree: Date.now() };
     Object.assign(s, { jour, statut: 'en_cours', cree: Date.now() });
     if (!existant) scans.push(s);
-    if (autres >= gratuit && solde > 0) soldes.set(id, solde - 1);
+    if (autres >= quota && solde > 0) soldes.set(id, solde - 1);
     return { ...etat, statut: 'nouveau', scan_id: s.id, limite, restants: limite - autres - 1 };
   },
   async terminerScan(scanId, p) {
@@ -89,11 +95,12 @@ const depots: Depots = {
   async echouerScan(scanId) {
     scans.find((x) => x.id === scanId)!.statut = 'echec';
   },
-  async etatCompte(id, gratuit) {
+  async etatCompte(id, gratuit, premium) {
     const solde = soldes.get(id) ?? 0;
+    const quota = quotaJour(id, gratuit, premium);
     const faits = scans.filter((s) => s.user === id && s.jour === jourLagos() && compte(s)).length;
-    const gratuitsRestants = Math.max(0, gratuit - faits);
-    return { limite: gratuit + solde, premium: forfait(id), illimite: false, solde, gratuitsRestants, restants: gratuitsRestants + solde };
+    const gratuitsRestants = Math.max(0, quota - faits);
+    return { limite: quota + solde, premium: forfait(id), illimite: false, solde, gratuitsRestants, restants: gratuitsRestants + solde };
   },
   async offrirBienvenue(id, n) {
     const email = emailDe.get(id);
@@ -110,6 +117,7 @@ const depots: Depots = {
     if (c.utilisePar) { essais.set(id, essaisRecents + 1); return { statut: 'deja_utilise' }; }
     c.utilisePar = id;
     const n = c.scans ?? 100;
+    payeurs.add(id);                                 // un code se vend : c'est un paiement
     soldes.set(id, (soldes.get(id) ?? 0) + n);
     return { statut: 'ok', scans: n, solde: soldes.get(id) };
   },

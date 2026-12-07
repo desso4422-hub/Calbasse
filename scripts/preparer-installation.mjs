@@ -22,7 +22,7 @@ const esbuild = path.join(racine, 'server/node_modules/.bin/esbuild');
 const dossierMigrations = path.join(racine, 'supabase/migrations');
 const migrations = readdirSync(dossierMigrations).filter((f) => f.endsWith('.sql')).sort();
 // Un fichier par migration, à coller dans l'ordre : on n'oblige jamais à rejouer ce qui est déjà installé.
-const noms = ['base-de-donnees', 'sauvegarde-des-donnees', 'comptes-illimites', 'scans-achetes', 'achats-en-ligne', 'numeros-de-telephone'];
+const noms = ['base-de-donnees', 'sauvegarde-des-donnees', 'comptes-illimites', 'scans-achetes', 'achats-en-ligne', 'numeros-de-telephone', 'scan-gratuit-sans-forfait'];
 const fichiers = {};
 migrations.forEach((f, i) => {
   fichiers[`${i + 1}-${noms[i]}.sql`] =

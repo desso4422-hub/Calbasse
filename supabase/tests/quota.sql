@@ -431,4 +431,56 @@ begin
   delete from auth.users where id = u;
 end $$;
 
+-- ——— Qui a payé n'a plus le scan gratuit du jour ———
+do $$
+declare u uuid := gen_random_uuid(); v uuid := gen_random_uuid(); a text; r jsonb; i integer;
+begin
+  insert into auth.users (id, email) values (u, 'paye@test.local'), (v, 'offert@test.local');
+
+  -- 1. Compte neuf : il a son scan gratuit du jour.
+  if public.a_paye(u) then raise exception 'un compte neuf n''a rien payé'; end if;
+  if public.limite_de(u, 1, 10) <> 1 then raise exception 'sans rien : 1 gratuit attendu, % trouvé', public.limite_de(u, 1, 10); end if;
+
+  -- 2. Les scans OFFERTS ne coupent pas le gratuit : 5 offerts + 1 gratuit = 6 utilisables.
+  perform public.ajouter_credits(v, 5, 'bienvenue');
+  if public.a_paye(v) then raise exception 'un lot de bienvenue n''est pas un paiement'; end if;
+  if (public.etat_compte(v, 1, 10)->>'restants')::int <> 6 then raise exception 'offert : 6 restants attendus, %', public.etat_compte(v, 1, 10); end if;
+  if (public.etat_compte(v, 1, 10)->>'gratuitsRestants')::int <> 1 then raise exception 'offert : le gratuit du jour reste'; end if;
+
+  -- 3. Un lot PAYÉ en ligne : plus de gratuit, on puise dans la réserve.
+  a := public.creer_achat(u, 30, 600, 'paye@test.local');
+  perform public.valider_achat(a, 'tx-gratuit', 585, 'XOF');
+  if not public.a_paye(u) then raise exception 'un achat payé doit compter comme un paiement'; end if;
+  if public.limite_de(u, 1, 10) <> 0 then raise exception 'payé : 0 gratuit attendu, %', public.limite_de(u, 1, 10); end if;
+  r := public.etat_compte(u, 1, 10);
+  if (r->>'restants')::int <> 30 then raise exception 'payé : 30 restants attendus (pas 31), %', r; end if;
+  if (r->>'gratuitsRestants')::int <> 0 then raise exception 'payé : plus de gratuit du jour, %', r; end if;
+
+  -- 4. Chaque scan prend sur la réserve, aucun n'est gratuit.
+  r := public.reserver_scan(u, 'paye-0001', 1, 10, 100000, 100000);
+  if r->>'statut' <> 'nouveau' then raise exception 'scan payé refusé : %', r; end if;
+  if (r->>'restants')::int <> 29 then raise exception 'après 1 scan : 29 restants attendus, %', r; end if;
+  perform public.terminer_scan((r->>'scan_id')::uuid, '{}', 'test', 1, '{}');
+  if not (select sur_credit from public.scans where id = (r->>'scan_id')::uuid)
+    then raise exception 'le scan d''un client payant doit être pris sur sa réserve'; end if;
+  if public.solde_de(u) <> 29 then raise exception 'réserve non débitée : %', public.solde_de(u); end if;
+
+  -- 5. Réserve vidée : le scan gratuit du jour revient.
+  for i in 2..30 loop
+    r := public.reserver_scan(u, 'paye-' || lpad(i::text, 4, '0'), 1, 10, 100000, 100000);
+    if r->>'statut' <> 'nouveau' then raise exception 'scan % refusé : %', i, r; end if;
+    perform public.terminer_scan((r->>'scan_id')::uuid, '{}', 'test', 1, '{}');
+  end loop;
+  if public.solde_de(u) <> 0 then raise exception 'réserve non vidée : %', public.solde_de(u); end if;
+  if public.limite_de(u, 1, 10) <> 1 then raise exception 'réserve vide : le gratuit du jour revient'; end if;
+  -- il a déjà fait 30 scans aujourd'hui : le gratuit du jour est déjà consommé
+  if (public.etat_compte(u, 1, 10)->>'restants')::int <> 0 then raise exception 'rien ne doit rester aujourd''hui : %', public.etat_compte(u, 1, 10); end if;
+
+  -- 6. Un forfait à durée (ancien code vendu) remplace le gratuit par sa limite à lui.
+  perform public.activer_abonnement(v, 'mensuel', 30, 'code');
+  if public.limite_de(v, 1, 10) <> 10 then raise exception 'forfait : 10 par jour attendus, %', public.limite_de(v, 1, 10); end if;
+
+  delete from auth.users where id in (u, v);
+end $$;
+
 select 'TOUS LES TESTS DE LA BASE PASSENT' as resultat;

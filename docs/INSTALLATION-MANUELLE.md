@@ -7,15 +7,16 @@ Les fichiers sont dans le dossier `supabase/installation/`, à utiliser **dans l
 
 | Fichier | Où le coller | Rôle |
 |---|---|---|
-| `1-base-de-donnees.sql` | SQL Editor | tables et règles (1 scan gratuit/jour, 10 avec le forfait…) |
+| `1-base-de-donnees.sql` | SQL Editor | tables et règles (comptage des scans, quotas…) |
 | `2-sauvegarde-des-donnees.sql` | SQL Editor | sauvegarde en ligne du profil et des repas (compte avec e-mail) |
 | `3-comptes-illimites.sql` | SQL Editor | comptes sans limite de scans (le tien, une démonstration) |
 | `4-scans-achetes.sql` | SQL Editor | les scans s'achètent par lots, sans date limite |
 | `5-achats-en-ligne.sql` | SQL Editor | paiements en ligne (SasPay) |
 | `6-numeros-de-telephone.sql` | SQL Editor | numéro de téléphone du compte |
-| `7-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse (reconnaissance des plats) |
+| `7-scan-gratuit-sans-forfait.sql` | SQL Editor | plus de scan gratuit quotidien quand on a payé |
+| `8-fonction-api.ts` | Edge Functions → `api` | le « serveur » de Calbasse (reconnaissance des plats) |
 
-Le fichier `.ts` porte toujours le dernier numéro : s'il y a une nouvelle migration un jour, il s'appellera `8-fonction-api.ts`.
+Le fichier `.ts` porte toujours le DERNIER numéro du dossier : s'il y a une nouvelle migration un jour, il s'appellera `9-fonction-api.ts`. Regarde le dossier, c'est le seul fichier `.ts`.
 
 Si tu as déjà fait les étapes 1 à 3 d'une version précédente, ne refais que ce qui est nouveau (voir « Mise à jour »).
 
@@ -27,14 +28,14 @@ Si tu as déjà fait les étapes 1 à 3 d'une version précédente, ne refais qu
 
 ## Étape 2 : autoriser les comptes anonymes
 
-Chaque téléphone reçoit un identifiant secret anonyme : c'est lui qui permet de compter « 1 scan gratuit par jour ». Il devient un vrai compte quand la personne ajoute son e-mail.
+Chaque téléphone reçoit un identifiant secret anonyme : c'est lui qui permet de compter le scan gratuit du jour. Il devient un vrai compte quand la personne ajoute son e-mail.
 
 **Authentication → Sign In / Providers** : active **Allow anonymous sign-ins**, puis Save.
 
 ## Étape 3 : le serveur (fonction `api`)
 
 1. **Edge Functions** → la fonction `api` (ou **Deploy a new function → Via Editor** si elle n'existe pas ; nom exact : `api`).
-2. Efface tout le code, colle le contenu de `7-fonction-api.ts`, clique **Deploy**.
+2. Efface tout le code, colle le contenu de `8-fonction-api.ts` (le seul fichier `.ts` du dossier), clique **Deploy**.
 3. « Verify JWT » : laisse-le désactivé si Supabase te le permet (le contrôle de ton projet te dira si ça bloque).
 
 ## Étape 4 : ta clé RodiumAI
@@ -83,7 +84,7 @@ Ne m'envoie jamais la clé « secret » ni `service_role`. Je lance alors `npm r
 
 ## Mise à jour (tu as déjà installé une version précédente)
 
-Colle seulement les fichiers nouveaux dans l'ordre des numéros, puis remplace le code de la fonction `api` par `5-fonction-api.ts` et clique Deploy.
+Colle seulement les fichiers nouveaux dans l'ordre des numéros, puis remplace le code de la fonction `api` par le fichier `.ts` du dossier (le dernier numéro) et clique Deploy.
 
 ## Si ça ne marche pas
 
