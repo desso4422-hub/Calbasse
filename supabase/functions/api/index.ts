@@ -31,6 +31,11 @@ const entier = (nom: string, defaut: number) => {
   const n = Number(env(nom));
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : defaut;
 };
+// Comme `entier`, mais 0 est une valeur valable : « plus aucun scan gratuit par jour » s'écrit SCANS_GRATUITS=0.
+const entierOuZero = (nom: string, defaut: number) => {
+  const n = Number(env(nom));
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : defaut;
+};
 
 const cleApi = env('RODIUMAI_API_KEY');
 if (!cleApi) console.error('RODIUMAI_API_KEY manquante : les scans échoueront. Ajoute-la dans les secrets de la fonction.');
@@ -42,9 +47,9 @@ const supabase = createClient(env('SUPABASE_URL')!, env('SUPABASE_SERVICE_ROLE_K
 const urlPublique = `${env('SUPABASE_URL')}/functions/v1/api`;
 const config = {
   modele: env('RODIUMAI_MODELE') ?? 'google/gemini-3.1-flash-lite',
-  gratuit: entier('SCANS_GRATUITS', 1),
+  gratuit: entierOuZero('SCANS_GRATUITS', 0),
   premium: entier('SCANS_PREMIUM', 10),
-  bienvenue: entier('SCANS_BIENVENUE', 20),
+  bienvenue: entier('SCANS_BIENVENUE', 10),
   lots: JSON.parse(env('LOTS_SCANS') ?? '[{"scans":30,"prix":600},{"scans":100,"prix":1500},{"scans":300,"prix":3500}]') as { scans: number; prix: number }[],
   budget: entier('BUDGET_JOUR', 300),
   parMinute: entier('SCANS_PAR_MINUTE', 6),

@@ -25,7 +25,7 @@ import {
   zero,
 } from '../../lib/nutrition.ts';
 import { brouillonDepuisRepas, useBrouillon } from '../../state/brouillon';
-import { creneauPourHeure, nomsCreneaux, repasDuJour, scansRestants, SCANS_BIENVENUE, soldeScans, useStore, type Creneau, type Etat } from '../../state/store';
+import { creneauPourHeure, nomsCreneaux, repasDuJour, scansRestants, SCANS_BIENVENUE, useStore, type Creneau, type Etat } from '../../state/store';
 import { couleurs } from '../../theme';
 
 function totalJour(etat: Etat, jour: string) {
@@ -62,7 +62,6 @@ export default function Aujourdhui() {
   const repas = repasDuJour(etat, jour);
   const resteKcal = Math.max(0, cibles.kcal - total.kcal);
   const restants = scansRestants(etat);
-  const solde = soldeScans(etat);
 
   // Prochain créneau principal à remplir (aujourd'hui seulement)
   const pris = new Set([...repas.map((r) => r.creneau), ...(etat.scansEnAttente ?? []).filter((x) => x.jour === jour).map((x) => x.creneau)]);
@@ -89,19 +88,15 @@ export default function Aujourdhui() {
           accessibilityLabel={
             !serveurConfigure
               ? 'Scanner un plat'
-              : solde > 0
-                ? `${restants} scans restants`
-                : fonctions.premium
-                  ? `${restants} scan gratuit aujourd'hui. Prendre des scans`
-                  : `${restants} scans restants aujourd'hui`
+              : restants > 0
+                ? `${restants} scan${restants > 1 ? 's' : ''} restant${restants > 1 ? 's' : ''}`
+                : 'Plus de scans. Prendre des scans'
           }
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: couleurs.terreDouce, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}
         >
           <Icone nom="appareil" taille={16} couleur={couleurs.terreFoncee} />
           <T g={700} taille={12} couleur={couleurs.terreFoncee}>
-            {!serveurConfigure
-              ? 'Scanner un plat'
-              : `${restants} scan${restants > 1 ? 's' : ''}${solde > 0 ? '' : ' gratuit' + (restants > 1 ? 's' : '')}`}
+            {!serveurConfigure ? 'Scanner un plat' : `${restants} scan${restants > 1 ? 's' : ''}`}
           </T>
         </Pressable>
       </View>

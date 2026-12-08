@@ -26,11 +26,16 @@ Si tu as déjà fait les étapes 1 à 3 d'une version précédente, ne refais qu
 2. Copie tout le contenu de `1-base-de-donnees.sql`, colle, clique **Run**. Résultat attendu : « Success. No rows returned ».
 3. Recommence avec les autres fichiers `.sql`, dans l'ordre des numéros (nouvelle requête, coller, Run à chaque fois).
 
-## Étape 2 : autoriser les comptes anonymes
+## Étape 2 : l'inscription par e-mail
 
-Chaque téléphone reçoit un identifiant secret anonyme : c'est lui qui permet de compter le scan gratuit du jour. Il devient un vrai compte quand la personne ajoute son e-mail.
+Il n'y a **pas d'inscription anonyme** : on ouvre un compte avec son e-mail, confirmé par un code.
 
-**Authentication → Sign In / Providers** : active **Allow anonymous sign-ins**, puis Save.
+**Authentication → Sign In / Providers** :
+
+- **Email** : activé.
+- **Allow anonymous sign-ins** : **désactivé**.
+
+> Si tu mets à jour une installation qui existait avant : désactive les comptes anonymes seulement **après** avoir déployé la nouvelle fonction et publié la nouvelle version de l'app. Les comptes anonymes déjà créés continuent de fonctionner (leur session se renouvelle) et l'app leur demande d'ajouter leur e-mail : ils gardent leurs repas et leurs scans achetés.
 
 ## Étape 3 : le serveur (fonction `api`)
 
@@ -41,7 +46,7 @@ Chaque téléphone reçoit un identifiant secret anonyme : c'est lui qui permet 
 ## Étape 4 : ta clé RodiumAI
 
 **Edge Functions → Secrets** : ajoute `RODIUMAI_API_KEY` (valeur : ta clé `rd_sk_…`).
-Autres secrets facultatifs : `SCANS_GRATUITS`, `SCANS_PREMIUM`, `BUDGET_JOUR`, `PRIX_MENSUEL`, `PRIX_ANNUEL`. Sans eux : 1 scan gratuit, 10 payants, 1 500 FCFA/mois, 12 000 FCFA/an.
+Autres secrets facultatifs : `SCANS_BIENVENUE`, `SCANS_GRATUITS`, `BUDGET_JOUR`, `PRIX_MENSUEL`, `PRIX_ANNUEL`. Sans eux : **10 scans offerts à l'ouverture du compte**, **0 scan gratuit par jour**, 1 500 FCFA/mois, 12 000 FCFA/an.
 
 ## Étape 5 : les e-mails de connexion (indispensable pour le compte avec e-mail)
 
@@ -59,9 +64,10 @@ Par défaut, Supabase envoie un lien, pas un code. **Authentication → Email Te
    <p>Si tu n'as rien demandé, ignore ce message.</p>
    ```
    et mets comme objet : `Ton code Calbasse`.
-2. Ouvre **Change Email Address** et colle exactement le même contenu et le même objet.
+2. Ouvre **Confirm signup** et colle exactement le même contenu et le même objet. C'est celui que reçoit quelqu'un qui ouvre son compte pour la première fois : sans lui, personne ne peut s'inscrire.
+3. Ouvre **Change Email Address** et colle encore le même contenu et le même objet. C'est celui que reçoivent les anciens comptes anonymes qui ajoutent leur e-mail.
 
-L'important est `{{ .Token }}` : c'est le code.
+L'important est `{{ .Token }}` : c'est le code. Les trois modèles doivent le contenir.
 
 ### 5b. Brancher un vrai service d'envoi d'e-mails
 

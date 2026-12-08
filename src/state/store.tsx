@@ -94,12 +94,12 @@ export type Etat = {
   contactEnvoye?: string;
 };
 
-/** Scans offerts chaque jour, sans rien acheter */
-export const SCANS_GRATUITS = 1;
+/** Scans offerts chaque jour, sans rien acheter : plus aucun depuis la fin de l'inscription anonyme */
+export const SCANS_GRATUITS = 0;
 /** Ancien forfait à durée : gardé pour les codes déjà vendus */
 export const SCANS_PREMIUM = 10;
-/** Scans offerts une fois, à la création d'un compte avec e-mail */
-export const SCANS_BIENVENUE = 5;
+/** Scans offerts une fois, à l'ouverture du compte : c'est tout ce qu'on donne */
+export const SCANS_BIENVENUE = 10;
 
 const etatInitial: Etat = {
   version: 1,
@@ -283,7 +283,8 @@ export function soldeScans(etat: Etat): number {
 
 export function scansRestants(etat: Etat, maintenant = new Date()): number {
   // Avec un serveur, son décompte fait foi (il est mis à jour à chaque scan et à l'ouverture de l'app)
-  if (etat.serveur && etat.serveur.jour === cleJour(maintenant)) return etat.serveur.scansRestants;
+  if (etat.serveur) return etat.serveur.scansRestants;
+  // Sans serveur (démonstration locale) : l'ancien forfait à durée, sinon rien de gratuit.
   const limite = estPremium(etat, maintenant) ? SCANS_PREMIUM : SCANS_GRATUITS;
   const utilises = etat.scans.jour === cleJour(maintenant) ? etat.scans.nombre : 0;
   return Math.max(0, limite - utilises);

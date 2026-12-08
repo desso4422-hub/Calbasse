@@ -1,9 +1,9 @@
 /**
- * Session de connexion anonyme Supabase : lecture des réponses du service d'authentification et décision
+ * Session de connexion Supabase : lecture des réponses du service d'authentification et décision
  * de renouveler le jeton. Fonctions pures, testées ; les appels réseau sont dans services/supabase.ts.
  *
- * Chaque installation de l'app a un compte anonyme (sans e-mail, ni téléphone, ni mot de passe). Le jeton
- * d'accès dure environ une heure ; un jeton de renouvellement permet d'en obtenir un nouveau.
+ * Un compte s'ouvre avec un e-mail confirmé par un code. Le jeton d'accès dure environ une heure ;
+ * un jeton de renouvellement permet d'en obtenir un nouveau.
  */
 export type Session = {
   acces: string;
@@ -43,7 +43,7 @@ export function adresseApi(urlProjet: string): string {
   return `${urlProjet.trim().replace(/\/+$/, '')}/functions/v1/api`;
 }
 
-export type CodeErreurAuth = 'email_existe' | 'email_invalide' | 'code_invalide' | 'trop_demandes' | 'compte_inconnu' | 'reseau' | 'autre';
+export type CodeErreurAuth = 'email_existe' | 'email_invalide' | 'code_invalide' | 'trop_demandes' | 'compte_inconnu' | 'sans_compte' | 'reseau' | 'autre';
 
 /** Traduit une erreur du service d'authentification de Supabase en un message clair pour l'utilisateur. */
 export function erreurAuth(statut: number, donnees: unknown): { code: CodeErreurAuth; message: string } {

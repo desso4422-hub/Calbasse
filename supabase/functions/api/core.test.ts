@@ -46,7 +46,8 @@ function fauxDepots(opts: Options = {}) {
   const sauvegardes = new Map<string, { revision: number; donnees: unknown }>();
   const depots: Depots = {
     async utilisateur(jeton) {
-      return jeton === 'jeton-valide' ? { id: 'u1' } : jeton === 'jeton-autre' ? { id: 'u2' } : jeton === 'jeton-email' ? { id: 'u3', email: 'a@b.com' } : null;
+      // Depuis la suppression de l'inscription anonyme, tout compte a un e-mail — sauf « jeton-anonyme », un ancien compte d'avant la bascule.
+      return jeton === 'jeton-valide' ? { id: 'u1', email: 'u1@test.local' } : jeton === 'jeton-autre' ? { id: 'u2', email: 'u2@test.local' } : jeton === 'jeton-email' ? { id: 'u3', email: 'a@b.com' } : jeton === 'jeton-anonyme' ? { id: 'u9' } : null;
     },
     async lireSauvegarde(id) { const s = sauvegardes.get(id); return s ? { revision: s.revision, donnees: s.donnees, maj_le: '2026-11-24T10:00:00Z' } : { revision: 0, donnees: null, maj_le: null }; },
     async ecrireSauvegarde(id, donnees, base) {
@@ -187,7 +188,7 @@ test('compte : le lot de bienvenue part à la première ouverture d’un compte 
   let donnes = 0;
   const gerer = creerGestionnaire({ depots: { ...depots, offrirBienvenue: async (_id, n) => (donnes = n) }, vision: visionOk, config });
   const appeler = (jeton: string) => gerer(new Request('https://x.co/compte', { headers: { Authorization: `Bearer ${jeton}` } }));
-  await appeler('jeton-valide');
+  await appeler('jeton-anonyme');
   assert.equal(donnes, 0, 'compte anonyme : rien');
   const r = await appeler('jeton-email');
   assert.equal(donnes, 20, 'compte avec e-mail : 20 scans');
@@ -342,13 +343,24 @@ test('suppression du compte', async () => {
   assert.deepEqual(appels.supprimes, ['u1']);
 });
 
-test('sauvegarde : réservée aux comptes avec e-mail', async () => {
+test('un compte sans e-mail ne peut plus rien faire : il lui reste à ajouter son e-mail', async () => {
   const { appeler } = appli();
-  for (const m of ['GET', 'PUT']) {
-    const r = await appeler(m, '/sauvegarde', m === 'PUT' ? { donnees: {}, base: 0 } : undefined);
-    assert.equal(r.status, 403);
-    assert.equal((await r.json()).code, 'sans_email');
+  const refusees: [string, string, unknown?][] = [
+    ['GET', '/sauvegarde'],
+    ['PUT', '/sauvegarde', { donnees: {}, base: 0 }],
+    ['POST', '/scan', { image: 'x'.repeat(40), typeImage: 'image/jpeg' }],
+    ['POST', '/achats', { scans: 30 }],
+    ['POST', '/corrections', { scanId: 'scan-1', proposees: [], finales: [] }],
+    ['POST', '/code', { code: 'ABCD-EFGH' }],
+  ];
+  for (const [m, chemin, corps] of refusees) {
+    const r = await appeler(m, chemin, corps, 'jeton-anonyme');
+    assert.equal(r.status, 403, `${m} ${chemin}`);
+    assert.equal((await r.json()).code, 'sans_email', `${m} ${chemin}`);
   }
+  // Il peut toujours lire son compte (pour savoir où il en est) et le supprimer
+  assert.equal((await appeler('GET', '/compte', undefined, 'jeton-anonyme')).status, 200);
+  assert.equal((await appeler('DELETE', '/compte', undefined, 'jeton-anonyme')).status, 200);
   assert.equal((await appeler('GET', '/sauvegarde', undefined, null)).status, 401);
 });
 
@@ -644,12 +656,16 @@ test('un lot qui n’est pas en vente est refusé', async () => {
 test('sans adresse valable, pas de paiement : SasPay l’exige', async () => {
   const { http, appels } = sasFetch([checkoutCree]);
   const { appeler } = appli({}, visionOk, { http, saspay: true });
-  for (const email of [undefined, '', 'pas-une-adresse', 'a@b']) {
+  for (const email of ['', 'pas-une-adresse', 'a@b']) {
     const r = await appeler('POST', '/achats', { scans: 30, email });
     assert.equal(r.status, 400, String(email));
     assert.equal((await r.json()).code, 'email_requis');
   }
   assert.equal(appels.length, 0, 'aucun appel à SasPay ne doit partir');
+  // Sans adresse dans la demande, c'est celle du compte qui sert : depuis la fin de l'inscription
+  // anonyme, elle existe toujours, et l'app n'a plus besoin de la redemander.
+  assert.equal((await appeler('POST', '/achats', { scans: 30 })).status, 201);
+  assert.equal(appels.length, 1);
 });
 
 test('l’adresse du compte sert par défaut, sans la redemander', async () => {

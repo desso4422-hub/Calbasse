@@ -317,6 +317,13 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
     const utilisateur = await depots.utilisateur(jeton).catch(() => null);
     if (!utilisateur) return repondre(401, { erreur: 'Session expirée.' });
 
+    // Depuis la suppression de l'inscription anonyme, un compte sans e-mail confirmé ne peut plus rien faire :
+    // ni scanner, ni acheter, ni sauvegarder. Il lui reste à ajouter son e-mail (ou à se supprimer).
+    const compteOuvert = (methode === 'GET' || methode === 'DELETE') && chemin === '/compte';
+    if (!utilisateur.email && !compteOuvert) {
+      return repondre(403, { erreur: 'Ajoute ton e-mail pour utiliser Calbasse.', code: 'sans_email' });
+    }
+
     try {
       if (methode === 'GET' && chemin === '/compte') {
         // Le lot de bienvenue part à la première ouverture qui suit la confirmation de l'e-mail
@@ -328,8 +335,6 @@ export function creerGestionnaire(d: { depots: Depots; vision: Vision; config: C
       if (methode === 'POST' && chemin === '/scan') return await scanner(utilisateur.id, req);
 
       if (chemin === '/sauvegarde' && (methode === 'GET' || methode === 'PUT')) {
-        // Une sauvegarde n'a de sens que si on peut la retrouver : il faut un e-mail confirmé
-        if (!utilisateur.email) return repondre(403, { erreur: 'Ajoute ton e-mail pour sauvegarder tes données.', code: 'sans_email' });
         if (methode === 'GET') {
           const s = await depots.lireSauvegarde(utilisateur.id);
           return repondre(200, { revision: s.revision, donnees: s.donnees ?? null, misAJour: s.maj_le });

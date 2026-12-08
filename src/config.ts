@@ -2,7 +2,7 @@
  * Fonctions activées dans cette version de l'app.
  *
  * MVP : tout tourne autour du scan de plat. Le mode coach et le numéro de téléphone sont masqués (leur code
- * est conservé). Le forfait payant (1 scan gratuit par jour tant qu'on n'a pas payé, puis on puise dans sa réserve) s'allume avec
+ * est conservé). Le forfait payant (scans offerts à l'ouverture du compte, puis lots achetés) s'allume avec
  * EXPO_PUBLIC_PREMIUM=1. Pour tout rallumer : EXPO_PUBLIC_MVP=0.
  */
 const mvp = process.env.EXPO_PUBLIC_MVP !== '0';

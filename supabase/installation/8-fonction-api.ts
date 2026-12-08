@@ -2110,6 +2110,10 @@ function creerGestionnaire(d) {
     if (!jeton) return repondre(401, { erreur: "Connexion requise." });
     const utilisateur = await depots2.utilisateur(jeton).catch(() => null);
     if (!utilisateur) return repondre(401, { erreur: "Session expir\xE9e." });
+    const compteOuvert = (methode === "GET" || methode === "DELETE") && chemin === "/compte";
+    if (!utilisateur.email && !compteOuvert) {
+      return repondre(403, { erreur: "Ajoute ton e-mail pour utiliser Calbasse.", code: "sans_email" });
+    }
     try {
       if (methode === "GET" && chemin === "/compte") {
         const offerts = utilisateur.email ? await depots2.offrirBienvenue(utilisateur.id, config2.bienvenue).catch(() => 0) : 0;
@@ -2118,7 +2122,6 @@ function creerGestionnaire(d) {
       }
       if (methode === "POST" && chemin === "/scan") return await scanner(utilisateur.id, req);
       if (chemin === "/sauvegarde" && (methode === "GET" || methode === "PUT")) {
-        if (!utilisateur.email) return repondre(403, { erreur: "Ajoute ton e-mail pour sauvegarder tes donn\xE9es.", code: "sans_email" });
         if (methode === "GET") {
           const s = await depots2.lireSauvegarde(utilisateur.id);
           return repondre(200, { revision: s.revision, donnees: s.donnees ?? null, misAJour: s.maj_le });
@@ -2293,6 +2296,10 @@ var entier = (nom, defaut) => {
   const n = Number(env(nom));
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : defaut;
 };
+var entierOuZero = (nom, defaut) => {
+  const n = Number(env(nom));
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : defaut;
+};
 var cleApi = env("RODIUMAI_API_KEY");
 if (!cleApi) console.error("RODIUMAI_API_KEY manquante : les scans \xE9choueront. Ajoute-la dans les secrets de la fonction.");
 var supabase = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
@@ -2301,9 +2308,9 @@ var supabase = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"
 var urlPublique = `${env("SUPABASE_URL")}/functions/v1/api`;
 var config = {
   modele: env("RODIUMAI_MODELE") ?? "google/gemini-3.1-flash-lite",
-  gratuit: entier("SCANS_GRATUITS", 1),
+  gratuit: entierOuZero("SCANS_GRATUITS", 0),
   premium: entier("SCANS_PREMIUM", 10),
-  bienvenue: entier("SCANS_BIENVENUE", 20),
+  bienvenue: entier("SCANS_BIENVENUE", 10),
   lots: JSON.parse(env("LOTS_SCANS") ?? '[{"scans":30,"prix":600},{"scans":100,"prix":1500},{"scans":300,"prix":3500}]'),
   budget: entier("BUDGET_JOUR", 300),
   parMinute: entier("SCANS_PAR_MINUTE", 6),

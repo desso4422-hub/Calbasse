@@ -8,7 +8,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { decider, empreinteDonnees, extraire, fusionner, lireDonnees, type Donnees } from '../lib/sauvegarde.ts';
 import { appelApi, ErreurApi, lireCompte, serveurConfigure, type EtatCompteServeur } from './api';
-import { confirmerConnexion, confirmerLiaison, demanderCodeConnexion, demanderLiaison, oublierSession } from './supabase';
+import { aUneSession, confirmerConnexion, confirmerLiaison, demanderCodeConnexion, demanderCodeInscription, demanderLiaison, oublierSession } from './supabase';
 
 export { demanderCodeConnexion, demanderLiaison };
 
@@ -145,6 +145,23 @@ async function apresConnexion(email: string, local: EtatLocal, restaurer: boolea
   const modifie = await synchroniser({ profil: courant.profil, repas: courant.repas });
   const compte = await lireCompte().catch(() => null);
   return { donnees: modifie ?? aAppliquer, compte, sauvegardeTrouvee: trouvee };
+}
+
+/**
+ * Ouvrir son compte, étape 1 : envoyer le code à cette adresse.
+ *
+ * Deux cas, invisibles pour l'utilisateur :
+ *  - téléphone installé avant la fin de l'inscription anonyme : il a déjà une session, on y rattache l'e-mail
+ *    (même identifiant, donc ses repas et ses scans achetés sont gardés) ;
+ *  - installation neuve : on ouvre un compte avec l'adresse.
+ */
+export async function demanderCodeOuverture(email: string): Promise<void> {
+  return (await aUneSession()) ? demanderLiaison(email) : demanderCodeInscription(email);
+}
+
+/** Ouvrir son compte, étape 2 : le code confirme l'adresse et ouvre la session. */
+export async function ouvrirCompte(email: string, code: string, local: EtatLocal) {
+  return (await aUneSession()) ? lierEmail(email, code, local) : seConnecter(email, code, local);
 }
 
 /** Rattache l'e-mail confirmé au compte de ce téléphone, puis sauvegarde tout. */

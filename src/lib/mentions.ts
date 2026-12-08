@@ -47,9 +47,9 @@ export const confidentialite: Section[] = [
     titre: 'Ce que tu nous confies',
     paragraphes: [
       'Tes photos de plats. Quand tu scannes un plat, la photo est réduite puis envoyée à notre serveur, qui la transmet à un service d’analyse d’image (RodiumAI) fonctionnant avec un modèle d’intelligence artificielle de Google (Gemini). Calbasse ne conserve pas tes photos.',
-      'Ton compte. Au premier lancement, l’app crée un compte anonyme : seulement un identifiant aléatoire, sans mot de passe. Si tu choisis « Sauvegarder mon compte », tu y ajoutes ton adresse e-mail (confirmée par un code) : elle sert uniquement à te reconnaître et à t’envoyer ce code.',
+      'Ton compte. Pour utiliser Calbasse, tu ouvres un compte avec ton adresse e-mail, confirmée par un code reçu par e-mail. Il n’y a pas de mot de passe. Ton adresse sert uniquement à te reconnaître, à t’envoyer ce code et à retrouver tes données si tu changes de téléphone. Nous ne t’envoyons pas de publicité.',
       'Ton prénom et ton numéro de téléphone. Tu les donnes à l’inscription, et ils sont envoyés à notre serveur. Ils servent à te répondre si tu as un souci, à t’aider à récupérer ton compte, et à te prévenir d’un changement important. Nous ne t’envoyons pas de publicité et ne donnons ton numéro à personne.',
-      'Tes scans. Pour chaque analyse, nous gardons la date, les aliments reconnus avec leurs quantités et la durée de l’analyse. Cela sert à compter tes scans du jour.',
+      'Tes scans. Pour chaque analyse, nous gardons la date, les aliments reconnus avec leurs quantités et la durée de l’analyse. Cela sert à décompter tes scans.',
       'Tes corrections et signalements. Quand tu changes un aliment proposé, ou que tu signales un chiffre qui te semble faux, nous gardons ce que tu as changé pour améliorer la reconnaissance et corriger la base nutritionnelle.',
     ],
   },
@@ -115,7 +115,7 @@ export const conditions: Section[] = [
   },
   {
     titre: 'Limites d’usage',
-    paragraphes: ['Le nombre de scans gratuits est limité chaque jour. Pour protéger le service, nous pouvons limiter ou suspendre l’accès en cas d’abus.'],
+    paragraphes: ['Chaque compte reçoit un nombre de scans offerts à son ouverture ; au-delà, les scans s’achètent par lots. Pour protéger le service, nous pouvons limiter ou suspendre l’accès en cas d’abus.'],
   },
   {
     titre: 'Disponibilité',

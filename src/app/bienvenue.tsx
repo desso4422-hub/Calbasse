@@ -28,8 +28,8 @@ const PREUVES: { icone: NomIcone; titre: string; texte: string }[] = [
   },
   {
     icone: 'eclair',
-    titre: `${SCANS_BIENVENUE} scans offerts à l’inscription`,
-    texte: 'Tu essaies avant de payer. Ensuite, des lots de scans en Mobile Money : sans abonnement, sans date limite.',
+    titre: `${SCANS_BIENVENUE} scans offerts à l’ouverture du compte`,
+    texte: 'Ton e-mail, un code, et tu scannes. Ensuite, des lots de scans en Mobile Money : sans abonnement, sans date limite.',
   },
 ];
 
@@ -39,9 +39,9 @@ export default function Bienvenue() {
       padding={24}
       bas={
         <>
-          <Bouton titre="Scanner mon premier plat" icone="appareil" onPress={() => router.replace('/onboarding')} hauteur={56} />
+          <Bouton titre="Scanner mon premier plat" icone="appareil" onPress={() => router.replace('/compte?obligatoire=1')} hauteur={56} />
           <T taille={12} couleur={couleurs.encre2} centre interligne={1.4}>
-            Un scan gratuit chaque jour. Rien à payer pour essayer.
+            {SCANS_BIENVENUE} scans offerts à l’ouverture du compte. Rien à payer pour essayer.
           </T>
         </>
       }

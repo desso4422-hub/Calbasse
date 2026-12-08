@@ -13,7 +13,7 @@ import { formater } from '../lib/nutrition.ts';
 import { serveurConfigure, type EtatCompteServeur } from '../services/api';
 import { acheterLot, chargerOffre, ErreurPaiement, lotsParDefaut, suivreAchat, utiliserCode, type Lot, type Offre } from '../services/paiement';
 import { ecouterMeta, lireMeta, type MetaCompte } from '../services/sauvegarde';
-import { SCANS_BIENVENUE, SCANS_GRATUITS, soldeScans, useStore } from '../state/store';
+import { SCANS_BIENVENUE, soldeScans, useStore } from '../state/store';
 import { couleurs, polices } from '../theme';
 
 /**
@@ -126,7 +126,6 @@ export default function Premium() {
   const lots = offre?.lots ?? lotsParDefaut;
   const lot = lots[Math.min(choisi, lots.length - 1)];
   const solde = soldeScans(etat);
-  const gratuits = offre?.scansGratuits ?? SCANS_GRATUITS;
   const offerts = offre?.scansOfferts ?? SCANS_BIENVENUE;
   const illimite = etat.serveur?.illimite;
   const lien = lienWhatsApp(CONTACT, `Bonjour, je veux ${lot.scans} scans Calbasse (${formater(lot.prix)} FCFA).`);
@@ -239,7 +238,7 @@ export default function Premium() {
             ? 'Tu scannes autant que tu veux.'
             : solde > 0
               ? 'Tes scans n’expirent pas. Tu les utilises quand tu veux, au rythme que tu veux.'
-              : `Tu as ${gratuits} scan gratuit par jour. Avec un lot, tu scannes tous tes repas, sans date limite.`}
+              : `Tes ${offerts} scans offerts sont épuisés. Avec un lot, tu scannes tous tes repas, sans abonnement et sans date limite.`}
         </T>
       </View>
 

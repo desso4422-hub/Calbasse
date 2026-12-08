@@ -88,7 +88,7 @@ export default function Profil() {
                 ? 'Compte sans limite'
                 : soldeScans(etat) > 0
                   ? `${scansRestants(etat)} utilisables maintenant, sans date limite`
-                  : `${scansRestants(etat)} scan gratuit aujourd'hui. Prends un lot pour continuer.`
+                  : 'Tu n’as plus de scans. Prends un lot pour continuer.'
             }
             onPress={() => router.push('/premium')}
           />

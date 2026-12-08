@@ -8,8 +8,8 @@ import { Bouton, BoutonRond, Carte, Ecran } from '../components/ui';
 import { codeEmailValide, emailValide } from '../lib/sauvegarde.ts';
 import { serveurConfigure } from '../services/api';
 import { ErreurAuth, supabaseConfigure } from '../services/supabase';
-import { demanderCodeConnexion, demanderLiaison, ecouterMeta, lierEmail, lireMeta, seConnecter, seDeconnecter, synchroniser, type MetaCompte } from '../services/sauvegarde';
-import { useStore } from '../state/store';
+import { demanderCodeConnexion, demanderCodeOuverture, ecouterMeta, lireMeta, ouvrirCompte, seConnecter, seDeconnecter, synchroniser, type MetaCompte } from '../services/sauvegarde';
+import { SCANS_BIENVENUE, useStore } from '../state/store';
 import { couleurs, polices } from '../theme';
 
 type Etape = 'email' | 'code' | 'fini';
@@ -28,11 +28,13 @@ function confirmer(titre: string, message: string, bouton: string, action: () =>
 const quand = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'pas encore');
 
 /**
- * Compte avec e-mail : sauvegarde ses données en ligne, et les retrouve sur un nouveau téléphone.
+ * Compte avec e-mail : c'est la seule façon d'ouvrir un compte Calbasse, et il sauvegarde les données en ligne.
  * ?mode=connexion : « J'ai déjà un compte » (nouveau téléphone).
+ * ?obligatoire=1  : passage obligé avant d'utiliser l'app (pas de croix pour fermer).
  */
 export default function Compte() {
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode, obligatoire } = useLocalSearchParams<{ mode?: string; obligatoire?: string }>();
+  const passageOblige = obligatoire === '1';
   const { etat, dispatch } = useStore();
   const [meta, setMeta] = useState<MetaCompte | null>(null);
   const [chargee, setChargee] = useState(false);
@@ -74,7 +76,7 @@ export default function Compte() {
     setErreur(null);
     setAvis(null);
     try {
-      await (connexion ? demanderCodeConnexion(email) : demanderLiaison(email));
+      await (connexion ? demanderCodeConnexion(email) : demanderCodeOuverture(email));
       versLeCode();
     } catch (e) {
       // Cette adresse a déjà un compte : réinstaller l'app mène tout droit ici. Plutôt que
@@ -107,7 +109,7 @@ export default function Compte() {
     setEnCours(true);
     setErreur(null);
     try {
-      const r = await (connexion ? seConnecter(email, code, local) : lierEmail(email, code, local));
+      const r = await (connexion ? seConnecter(email, code, local) : ouvrirCompte(email, code, local));
       if (r.donnees) dispatch({ type: 'restaurer', profil: r.donnees.profil, repas: r.donnees.repas });
       if (r.compte) dispatch({ type: 'majCompteServeur', compte: r.compte });
       setBilan({ repas: r.donnees?.repas.length ?? etat.repas.length, premium: r.compte?.premium?.jusquau ?? null, trouvee: r.sauvegardeTrouvee });
@@ -210,7 +212,7 @@ export default function Compte() {
   if (etape === 'fini' && bilan) {
     const fin = bilan.premium;
     return (
-      <Ecran padding={24} bas={<Bouton titre="Continuer" onPress={() => (etat.profil || bilan.trouvee ? router.replace('/(onglets)') : router.back())} />}>
+      <Ecran padding={24} bas={<Bouton titre="Continuer" onPress={() => (etat.profil || bilan.trouvee ? router.replace('/(onglets)') : passageOblige ? router.replace('/onboarding') : router.back())} />}>
         <View style={{ alignItems: 'center', gap: 16, marginTop: 48 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: couleurs.feuilleDouce, alignItems: 'center', justifyContent: 'center' }}>
             <Icone nom="coche" taille={36} couleur={couleurs.feuille} epaisseur={3} />
@@ -254,11 +256,13 @@ export default function Compte() {
       }
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <BoutonRond
-          icone={etape === 'code' ? 'gauche' : 'croix'}
-          label={etape === 'code' ? 'Changer d’e-mail' : 'Fermer'}
-          onPress={() => (etape === 'code' ? setEtape('email') : router.back())}
-        />
+        {etape === 'code' ? (
+          <BoutonRond icone="gauche" label="Changer d’e-mail" onPress={() => setEtape('email')} />
+        ) : passageOblige ? (
+          <View style={{ width: 44, height: 44 }} />
+        ) : (
+          <BoutonRond icone="croix" label="Fermer" onPress={() => router.back()} />
+        )}
         <Logo />
       </View>
 
@@ -266,12 +270,14 @@ export default function Compte() {
         <>
           <View style={{ gap: 8 }}>
             <T g={800} taille={30} interligne={1.1} espacement={-0.03} accessibilityRole="header">
-              {connexion ? 'Retrouve ton compte' : 'Sauvegarde ton compte'}
+              {connexion ? 'Retrouve ton compte' : passageOblige ? 'Ouvre ton compte' : 'Sauvegarde ton compte'}
             </T>
             <T taille={15} interligne={1.5} couleur={couleurs.encre2}>
               {connexion
                 ? 'Entre l’e-mail de ton compte Calbasse. On t’envoie un code : pas de mot de passe à retenir.'
-                : 'Avec ton e-mail, tu retrouves ton profil, tes repas et ton abonnement si tu perds ou changes de téléphone. On ne t’enverra pas de publicité.'}
+                : passageOblige
+                  ? `Ton e-mail, un code, et c’est parti : ${SCANS_BIENVENUE} scans t’attendent. Pas de mot de passe à retenir, pas de publicité. C’est aussi lui qui te rend tes repas si tu changes de téléphone.`
+                  : 'Avec ton e-mail, tu retrouves ton profil, tes repas et ton abonnement si tu perds ou changes de téléphone. On ne t’enverra pas de publicité.'}
             </T>
           </View>
           <View style={{ gap: 8 }}>

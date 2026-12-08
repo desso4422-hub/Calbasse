@@ -3,12 +3,11 @@
  * Contrôle un projet Supabase en ligne, avec les seules informations PUBLIQUES (adresse et clé « publishable »).
  * Aucun jeton d'accès n'est nécessaire.
  *
- *   node scripts/verifier-projet.mjs https://abcdefgh.supabase.co sb_publishable_xxx [photo.jpg]
+ *   node scripts/verifier-projet.mjs https://abcdefgh.supabase.co sb_publishable_xxx
  *
- * Avec une photo, il fait aussi un vrai scan (≈ 2,4 RODI) : il teste la clé RodiumAI, la limite de 1 scan gratuit
- * et le renvoi d'une même photo. Il crée un compte de test et le supprime à la fin.
+ * Depuis la fin de l'inscription anonyme, il ne peut plus ouvrir de compte de test (il faudrait relever une
+ * boîte aux lettres) : le vrai scan se contrôle depuis l'app.
  */
-import { existsSync, readFileSync } from 'node:fs';
 
 const [url, cle, photo] = process.argv.slice(2);
 if (!url || !cle) {
@@ -36,7 +35,8 @@ const sante = await appel('GET', '/sante');
 if (sante.statut === 200 && sante.corps?.ok) {
   ok('La fonction « api » répond');
   const t = sante.corps.tarifs;
-  sante.corps.scansGratuits === 1 && sante.corps.scansPremium === 10 ? ok('Limites : 1 scan gratuit, 10 avec le forfait') : ko(`Limites inattendues : ${sante.corps.scansGratuits} / ${sante.corps.scansPremium}`, 'Vérifie les secrets SCANS_GRATUITS et SCANS_PREMIUM (ou supprime-les pour les valeurs par défaut)');
+  sante.corps.scansGratuits === 0 ? ok('Aucun scan gratuit par jour (c’est voulu)') : ko(`SCANS_GRATUITS vaut ${sante.corps.scansGratuits}, 0 attendu`, 'Mets le secret SCANS_GRATUITS à 0 (ou supprime-le), puis redéploie la fonction');
+  sante.corps.scansOfferts > 0 ? ok(`${sante.corps.scansOfferts} scans offerts à l’ouverture du compte`) : ko('Aucun scan offert à l’ouverture du compte', 'Vérifie le secret SCANS_BIENVENUE (ou supprime-le pour la valeur par défaut)');
   t?.mensuel?.montant === 1500 && t?.annuel?.montant === 12000 ? ok('Prix : 1 500 FCFA par mois, 12 000 par an') : ko(`Prix inattendus : ${t?.mensuel?.montant} / ${t?.annuel?.montant}`, 'Vérifie les secrets PRIX_MENSUEL et PRIX_ANNUEL');
   console.log(`  · Paiement en ligne (CinetPay) : ${sante.corps.paiement ? 'configuré' : 'non configuré (les codes d’activation fonctionnent)'}`);
 } else {
@@ -45,48 +45,45 @@ if (sante.statut === 200 && sante.corps?.ok) {
   process.exit(1);
 }
 
-// 2. Connexion anonyme
+// 2. Un compte de contrôle
+// L'inscription se fait par e-mail : impossible à automatiser ici (il faudrait relever une boîte aux lettres).
+// Si les comptes anonymes sont encore ouverts, on s'en sert pour contrôler la base ; sinon on le dit et on
+// passe aux contrôles qui n'ont pas besoin de compte.
 let jeton = null;
+let anonymesOuverts = false;
 try {
   const r = await fetch(`${base}/auth/v1/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cle }, body: JSON.stringify({ data: {} }) });
   const j = await r.json().catch(() => ({}));
-  if (r.ok && j.access_token) { jeton = j.access_token; ok('Compte anonyme créé'); }
-  else ko(`Création d’un compte anonyme refusée (${r.status}) : ${j.msg ?? j.error_description ?? j.message ?? ''}`, r.status === 422 || /anonymous/i.test(JSON.stringify(j)) ? 'Active « Allow anonymous sign-ins » dans Authentication → Sign In / Providers' : r.status === 401 || r.status === 403 ? 'La clé publique semble fausse : reprends-la dans Project Settings → API Keys' : 'Réessaie dans un moment');
+  if (r.ok && j.access_token) {
+    jeton = j.access_token;
+    anonymesOuverts = true;
+    ko('« Allow anonymous sign-ins » est encore activé', 'Désactive-le dans Authentication → Sign In / Providers : l’inscription doit passer par l’e-mail');
+  } else if (r.status === 401 || r.status === 403) {
+    ko(`Clé publique refusée (${r.status})`, 'Reprends la clé dans Project Settings → API Keys');
+  } else {
+    ok('Les comptes anonymes sont bien fermés');
+  }
 } catch (e) { ko(`Connexion impossible : ${e.message}`); }
+if (!jeton && !anonymesOuverts) {
+  (await appel('GET', '/compte')).statut === 401 ? ok('Sans connexion, l’accès est refusé') : ko('Un accès sans connexion n’est pas refusé');
+  console.log('  · Les contrôles qui demandent un compte sont sautés : l’inscription passe par un code reçu par e-mail.');
+}
 
 if (jeton) {
   // 3. Compte, accès protégé, base de données
   const compte = await appel('GET', '/compte', jeton);
-  compte.statut === 200 && compte.corps?.limite === 1 && compte.corps?.scansRestants === 1
-    ? ok('La base de données répond : compte gratuit, 1 scan par jour')
+  compte.statut === 200 && compte.corps?.limite === 0 && compte.corps?.scansRestants === 0
+    ? ok('La base de données répond : compte sans e-mail, aucun scan')
     : ko(`Lecture du compte : statut ${compte.statut} ${JSON.stringify(compte.corps)}`, compte.statut === 500 ? 'La base n’est probablement pas installée : colle le fichier 1-base-de-donnees.sql dans SQL Editor' : undefined);
   (await appel('GET', '/compte')).statut === 401 ? ok('Sans connexion, l’accès est refusé') : ko('Un accès sans connexion n’est pas refusé');
-  const code = await appel('POST', '/codes', jeton, { code: 'CAL-0000-0000-0000' });
-  code.statut === 400 && code.corps?.code === 'invalide' ? ok('Un faux code d’activation est refusé') : ko(`Faux code : statut ${code.statut} ${JSON.stringify(code.corps)}`);
-
-  // Sauvegarde en ligne : refusée tant que le compte n'a pas d'e-mail
+  // Tout est refusé tant que le compte n'a pas d'e-mail
   const sauv = await appel('GET', '/sauvegarde', jeton);
   sauv.statut === 403 && sauv.corps?.code === 'sans_email'
-    ? ok('La sauvegarde en ligne est installée (réservée aux comptes avec e-mail)')
+    ? ok('Un compte sans e-mail ne peut rien faire')
     : ko(`Sauvegarde : statut ${sauv.statut} ${JSON.stringify(sauv.corps)}`, sauv.statut === 404 || sauv.statut === 400 || sauv.statut === 500 ? 'Colle le fichier 2-sauvegarde-des-donnees.sql dans SQL Editor, puis redéploie la fonction avec le fichier N-fonction-api.ts (le dernier numéro)' : undefined);
 
-  // 4. Vrai scan (facultatif)
-  if (photo) {
-    if (!existsSync(photo)) ko(`Photo introuvable : ${photo}`);
-    else {
-      const image = readFileSync(photo).toString('base64');
-      const t0 = Date.now();
-      const scan = await appel('POST', '/scan', jeton, { cle: `verif-${Date.now()}`, image, typeImage: 'image/jpeg', indice: '' });
-      if (scan.statut === 200 && scan.corps?.lignes?.length) {
-        ok(`Scan réel réussi en ${((Date.now() - t0) / 1000).toFixed(1)} s : ${scan.corps.nom} (${scan.corps.lignes.map((l) => l.alimentId).join(', ')})`);
-        scan.corps.compte?.scansRestants === 0 ? ok('Le scan est décompté : 0 restant sur 1') : ko(`Décompte inattendu : ${JSON.stringify(scan.corps.compte)}`);
-        const quota = await appel('POST', '/scan', jeton, { cle: `verif-autre-${Date.now()}`, image, typeImage: 'image/jpeg' });
-        quota.statut === 402 && quota.corps?.code === 'quota' ? ok('Le 2e scan du jour est refusé (limite gratuite)') : ko(`2e scan : statut ${quota.statut} ${JSON.stringify(quota.corps)}`);
-      } else {
-        ko(`Scan réel en échec : statut ${scan.statut} ${JSON.stringify(scan.corps)}`, scan.statut === 503 ? 'La clé RodiumAI est absente ou refusée, ou ton crédit est épuisé : vérifie le secret RODIUMAI_API_KEY' : undefined);
-      }
-    }
-  }
+  // 4. Le scan ne se contrôle plus ici : il demande un compte avec e-mail, donc un code reçu par e-mail.
+  if (photo) console.log('  · Le scan réel ne peut plus être contrôlé ici : il faut un compte ouvert avec un e-mail. Fais-le depuis l’app.');
 
   // 5. Nettoyage
   const suppr = await appel('DELETE', '/compte', jeton);

@@ -1,9 +1,12 @@
 /**
- * Connexion anonyme à Supabase.
+ * Connexion à Supabase.
  *
- * Au premier appel, l'app crée un compte anonyme (aucune donnée personnelle demandée) et garde la session dans
- * le coffre du téléphone. Le jeton d'accès est renouvelé tout seul. La clé publique (EXPO_PUBLIC_SUPABASE_ANON_KEY)
- * n'ouvre rien à elle seule : les tables sont verrouillées, tout passe par la fonction « api ».
+ * Il n'y a plus de compte anonyme : on ouvre un compte avec son e-mail, confirmé par un code reçu par e-mail.
+ * La session est gardée dans le coffre du téléphone et le jeton d'accès est renouvelé tout seul. La clé publique
+ * (EXPO_PUBLIC_SUPABASE_ANON_KEY) n'ouvre rien à elle seule : les tables sont verrouillées, tout passe par « api ».
+ *
+ * Les téléphones installés avant la bascule ont encore une session anonyme : elle est gardée (leurs repas et
+ * leurs scans achetés y sont attachés) et l'app leur demande d'y ajouter leur e-mail pour continuer.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
@@ -56,30 +59,28 @@ async function appelAuth(chemin: string, corps: object, init: { methode?: string
   }
 }
 
-async function creerSession(): Promise<Session> {
-  const { statut, donnees } = await appelAuth('/signup', { data: {} });
-  const s = statut >= 200 && statut < 300 ? sessionDepuisReponse(donnees, Date.now()) : null;
-  if (s) return s;
-  if (statut === 429) throw new ErreurAuth('Trop de demandes. Réessaie dans quelques minutes.', 429);
-  // 422 « anonymous_provider_disabled » : les comptes anonymes ne sont pas activés dans Supabase
-  throw new ErreurAuth('Création du compte impossible pour le moment.', statut >= 400 ? 503 : 502);
-}
-
 async function renouveler(s: Session): Promise<Session | null> {
   const { statut, donnees } = await appelAuth('/token?grant_type=refresh_token', { refresh_token: s.refresh });
   return statut >= 200 && statut < 300 ? sessionDepuisReponse(donnees, Date.now()) : null;
 }
 
-/** Un jeton valide, en créant ou en renouvelant la session si besoin. Un seul appel à la fois. */
+/** Y a-t-il un compte ouvert sur ce téléphone ? (session gardée dans le coffre, même expirée) */
+export async function aUneSession(): Promise<boolean> {
+  session ??= sessionStockee(await coffre.lire().catch(() => null));
+  return !!session;
+}
+
+/** Un jeton valide, en renouvelant la session si besoin. Un seul appel à la fois. */
 export function jetonSupabase(): Promise<string> {
   enCours ??= (async () => {
     session ??= sessionStockee(await coffre.lire().catch(() => null));
     if (session && !expireBientot(session, Date.now())) return session.acces;
-    if (session) {
-      // Si le réseau manque, l'erreur remonte et la session est gardée : on réessaiera plus tard
-      session = await renouveler(session);
-    }
-    session ??= await creerSession();
+    // Plus de compte anonyme : sans session, il n'y a rien à renouveler, il faut ouvrir un compte.
+    if (!session) throw new ErreurAuth('Ouvre ton compte avec ton e-mail pour utiliser Calbasse.', 401, 'sans_compte');
+    // Si le réseau manque, l'erreur remonte et la session est gardée : on réessaiera plus tard
+    const renouvelee = await renouveler(session);
+    if (!renouvelee) throw new ErreurAuth('Ta session a expiré. Reconnecte-toi avec ton e-mail.', 401, 'sans_compte');
+    session = renouvelee;
     await coffre.ecrire(JSON.stringify(session)).catch(() => {});
     return session.acces;
   })().finally(() => {
@@ -122,6 +123,12 @@ export async function confirmerLiaison(email: string, code: string): Promise<voi
   const r = await appelAuth('/verify', { type: 'email_change', email: email.trim(), token: code.replace(/\s/g, '') });
   if (r.statut < 200 || r.statut >= 300) echec(r.statut, r.donnees);
   await prendreSession(r.donnees);
+}
+
+/** Inscription, étape 1 : ouvre un compte avec cette adresse et y envoie un code. */
+export async function demanderCodeInscription(email: string): Promise<void> {
+  const r = await appelAuth('/otp', { email: email.trim(), create_user: true });
+  if (r.statut < 200 || r.statut >= 300) echec(r.statut, r.donnees);
 }
 
 /** Nouveau téléphone, étape 1 : envoie un code à l'adresse d'un compte existant (aucun compte n'est créé). */
