@@ -5,7 +5,7 @@ Ce guide dit **ce que tu fais toi** (comptes, décisions) et **ce que Claude fai
 ## Comment ça marche, en une phrase
 
 L'app envoie la photo à **ta fonction sur Supabase**, qui seule connaît ta clé RodiumAI, compte les scans de chacun
-(**10 scans offerts à l'ouverture du compte, puis il puise dans sa réserve de scans achetés**) et renvoie les aliments reconnus. La clé n'est jamais dans l'app.
+(**3 scans offerts à l'ouverture du compte, puis il puise dans sa réserve de scans achetés**) et renvoie les aliments reconnus. La clé n'est jamais dans l'app.
 
 ```
 Téléphone ──photo──▶ Supabase (fonction « api » + base de données) ──▶ RodiumAI / Gemini
@@ -44,7 +44,7 @@ Téléphone ──photo──▶ Supabase (fonction « api » + base de données
 - **Les prix** : **1 500 FCFA par mois** (30 jours) et **12 000 FCFA par an** (365 jours, soit 4 mois offerts). C'est un point de départ : regarde après 2 à 3 semaines combien de personnes passent au forfait, puis ajuste.
 - **Plafond de scans par jour pour tout le monde** : 300 par défaut. Au-delà, l'app répond « Calbasse est très sollicité, réessaie demain ». Il protège ton crédit tant que tu n'as pas mesuré la consommation réelle.
 
-Les limites sont déjà réglées : **10 scans offerts une fois**, à l'ouverture du compte, et **aucun scan gratuit par jour**. Au-delà, il faut acheter un lot. Un compte s'ouvre obligatoirement avec un e-mail : une adresse, un seul lot de bienvenue.
+Les limites sont déjà réglées : **3 scans offerts une fois**, à l'ouverture du compte, et **aucun scan gratuit par jour**. Au-delà, il faut acheter un lot. Un compte s'ouvre obligatoirement avec un e-mail : une adresse, un seul lot de bienvenue.
 
 ## Vendre le forfait
 
@@ -74,7 +74,7 @@ Il faut un compte marchand CinetPay (inscription et vérification de ton activit
 | Nom | Rôle | Par défaut |
 | --- | --- | --- |
 | `RODIUMAI_API_KEY` | ta clé RodiumAI | obligatoire |
-| `SCANS_BIENVENUE` | scans offerts une fois, à l'ouverture du compte | 10 |
+| `SCANS_BIENVENUE` | scans offerts une fois, à l'ouverture du compte | 3 |
 | `SCANS_GRATUITS` | scans gratuits par jour | 0 |
 | `SCANS_PREMIUM` | scans par jour, forfait payant | 10 |
 | `BUDGET_JOUR` | plafond de scans par jour, tous utilisateurs | 300 |

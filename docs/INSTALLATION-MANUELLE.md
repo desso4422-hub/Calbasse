@@ -46,7 +46,7 @@ Il n'y a **pas d'inscription anonyme** : on ouvre un compte avec son e-mail, con
 ## Étape 4 : ta clé RodiumAI
 
 **Edge Functions → Secrets** : ajoute `RODIUMAI_API_KEY` (valeur : ta clé `rd_sk_…`).
-Autres secrets facultatifs : `SCANS_BIENVENUE`, `SCANS_GRATUITS`, `BUDGET_JOUR`, `PRIX_MENSUEL`, `PRIX_ANNUEL`. Sans eux : **10 scans offerts à l'ouverture du compte**, **0 scan gratuit par jour**, 1 500 FCFA/mois, 12 000 FCFA/an.
+Autres secrets facultatifs : `SCANS_BIENVENUE`, `SCANS_GRATUITS`, `BUDGET_JOUR`, `PRIX_MENSUEL`, `PRIX_ANNUEL`. Sans eux : **3 scans offerts à l'ouverture du compte**, **0 scan gratuit par jour**, 1 500 FCFA/mois, 12 000 FCFA/an.
 
 ## Étape 5 : les e-mails de connexion (indispensable pour le compte avec e-mail)
 
@@ -117,7 +117,7 @@ select offrir_scans('son@email.com', 50);
 
 Les prix et les lots se règlent avec le secret `LOTS_SCANS` :
 `[{"scans":20,"prix":650}]`.
-Le lot offert à l'inscription se règle avec `SCANS_BIENVENUE` (20 par défaut).
+Le lot offert à l'inscription se règle avec `SCANS_BIENVENUE` (3 par défaut).
 
 ## Se donner un compte sans limite (pour tester)
 

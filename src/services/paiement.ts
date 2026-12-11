@@ -90,7 +90,7 @@ export async function chargerOffre(): Promise<Offre | null> {
         annuel: { prix: r.tarifs.annuel.montant, jours: r.tarifs.annuel.jours },
       },
       lots: Array.isArray(r.lots) && r.lots.length ? r.lots : lotsParDefaut,
-      scansOfferts: r.scansOfferts ?? 20,
+      scansOfferts: r.scansOfferts ?? 3,
       scansGratuits: r.scansGratuits ?? 1,
       scansPremium: r.scansPremium ?? 10,
     };

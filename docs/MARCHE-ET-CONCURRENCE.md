@@ -99,7 +99,7 @@ Une application de niche sans budget marketing prend **1 à 3 %** de son marché
 **Conclusions**
 1. **Le lot est très rentable.** 650 FCFA encaissés pour 48 FCFA de coût IA : c'est le bon produit à pousser.
 2. **Le forfait annuel est le point faible** : un client qui scanne 10 repas par jour pendant un an coûte presque ce qu'il paie. En pratique personne ne fait ça, mais le plafond de 10 scans/jour est ce qui t'empêche de perdre de l'argent — ne le retire jamais.
-3. **Les 10 scans offerts coûtent 24 FCFA par inscription.** Pour 100 000 inscriptions : 2,4 M FCFA de coût d'acquisition total. C'est ton budget marketing réel, et il est faible.
+3. **Les 3 scans offerts coûtent 7 FCFA par inscription.** Pour 100 000 inscriptions : 0,7 M FCFA de coût d'acquisition total. C'est ton budget marketing réel, et il est très faible.
 
 ---
 
@@ -157,7 +157,7 @@ Les autres sont soit **iOS seulement** — donc hors marché, l'iPhone est margi
 **Nos faiblesses, à dire franchement**
 
 1. **Nyam a de l'avance en téléchargements**, et il est gratuit.
-2. **Nous faisons payer, eux non.** C'est courageux mais c'est un frein à l'installation. Les 10 scans offerts doivent donc convaincre vite.
+2. **Nous faisons payer, eux non.** C'est courageux mais c'est un frein à l'installation. Les 3 scans offerts doivent donc convaincre tout de suite.
 3. **Nous ne sommes pas encore sur le Play Store** — seulement APK et site web. C'est le plus gros frein à la croissance aujourd'hui.
 4. **La qualité de la base de plats** est notre argument principal, mais le client ne peut pas la vérifier avant d'avoir scanné. Il faut la montrer, pas la promettre.
 
@@ -167,7 +167,7 @@ Les autres sont soit **iOS seulement** — donc hors marché, l'iPhone est margi
 
 1. **Publier sur le Play Store.** Tant que Calbasse s'installe par fichier APK, on ne jouera jamais dans la même cour que Nyam. C'est la priorité absolue.
 2. **Installer Nyam et le tester sur 20 plats ouest-africains**, à côté de Calbasse. Si nos valeurs sont meilleures, c'est notre argument commercial n°1 et il faut le montrer en vidéo. Si elles ne le sont pas, il faut le savoir maintenant.
-3. **Mesurer le taux de conversion sur les 100 premiers utilisateurs.** Combien, parmi ceux qui épuisent leurs 10 scans offerts, achètent un lot ? Ce seul chiffre vaut mieux que tout ce document.
+3. **Mesurer le taux de conversion sur les 100 premiers utilisateurs.** Combien, parmi ceux qui épuisent leurs 3 scans offerts, achètent un lot ? Ce seul chiffre vaut mieux que tout ce document.
 
 ---
 

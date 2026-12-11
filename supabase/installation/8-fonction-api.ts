@@ -2310,7 +2310,7 @@ var config = {
   modele: env("RODIUMAI_MODELE") ?? "google/gemini-3.1-flash-lite",
   gratuit: entierOuZero("SCANS_GRATUITS", 0),
   premium: entier("SCANS_PREMIUM", 10),
-  bienvenue: entier("SCANS_BIENVENUE", 10),
+  bienvenue: entier("SCANS_BIENVENUE", 3),
   lots: JSON.parse(env("LOTS_SCANS") ?? '[{"scans":20,"prix":650}]'),
   budget: entier("BUDGET_JOUR", 300),
   parMinute: entier("SCANS_PAR_MINUTE", 6),

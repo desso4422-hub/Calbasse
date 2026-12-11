@@ -185,7 +185,7 @@ export default function Aujourdhui() {
         <Pressable
           onPress={() => router.push('/compte')}
           accessibilityRole="button"
-          accessibilityLabel="Sauvegarder mon compte et recevoir 20 scans offerts"
+          accessibilityLabel={`Sauvegarder mon compte et recevoir ${offerts} scans offerts`}
           style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
