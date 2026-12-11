@@ -7,7 +7,7 @@
  *   RODIUMAI_API_KEY   ta clé RodiumAI (rd_sk_…)                          obligatoire
  *   SCANS_GRATUITS     scans offerts chaque jour, sans rien acheter       1 par défaut
  *   SCANS_BIENVENUE    scans offerts à la création d'un compte e-mail     20 par défaut
- *   LOTS_SCANS         les lots en vente, en JSON                        30/600, 100/1500, 300/3500
+ *   LOTS_SCANS         les lots en vente, en JSON                        20 scans / 650 F
  *   SCANS_PREMIUM      ancien forfait à durée, pour les codes déjà vendus 10 par défaut
  *   BUDGET_JOUR        scans par jour pour tout le monde (plafond)       300 par défaut
  *   PRIX_MENSUEL       prix du forfait de 30 jours, en FCFA               1500 par défaut
@@ -50,7 +50,7 @@ const config = {
   gratuit: entierOuZero('SCANS_GRATUITS', 0),
   premium: entier('SCANS_PREMIUM', 10),
   bienvenue: entier('SCANS_BIENVENUE', 10),
-  lots: JSON.parse(env('LOTS_SCANS') ?? '[{"scans":30,"prix":600},{"scans":100,"prix":1500},{"scans":300,"prix":3500}]') as { scans: number; prix: number }[],
+  lots: JSON.parse(env('LOTS_SCANS') ?? '[{"scans":20,"prix":650}]') as { scans: number; prix: number }[],
   budget: entier('BUDGET_JOUR', 300),
   parMinute: entier('SCANS_PAR_MINUTE', 6),
   tarifs: {

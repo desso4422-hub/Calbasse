@@ -117,7 +117,7 @@ const config = {
   budget: 300,
   parMinute: 6,
   bienvenue: 20,
-  lots: [{ scans: 30, prix: 600 }, { scans: 100, prix: 1500 }, { scans: 300, prix: 3500 }],
+  lots: [{ scans: 20, prix: 650 }],
   tarifs: { mensuel: { montant: 1500, jours: 30 }, annuel: { montant: 12000, jours: 365 } },
   cinetpay: null as ConfigCinetPay | null,
   saspay: null as ConfigSasPay | null,
@@ -349,7 +349,7 @@ test('un compte sans e-mail ne peut plus rien faire : il lui reste à ajouter so
     ['GET', '/sauvegarde'],
     ['PUT', '/sauvegarde', { donnees: {}, base: 0 }],
     ['POST', '/scan', { image: 'x'.repeat(40), typeImage: 'image/jpeg' }],
-    ['POST', '/achats', { scans: 30 }],
+    ['POST', '/achats', { scans: 20 }],
     ['POST', '/corrections', { scanId: 'scan-1', proposees: [], finales: [] }],
     ['POST', '/code', { code: 'ABCD-EFGH' }],
   ];
@@ -623,7 +623,7 @@ test('santé : dit si l’achat en ligne est branché', async () => {
 });
 
 test('sans SasPay configuré : l’achat renvoie vers WhatsApp plutôt que d’échouer', async () => {
-  const r = await appli().appeler('POST', '/achats', { scans: 30, email: 'a@b.com' });
+  const r = await appli().appeler('POST', '/achats', { scans: 20, email: 'a@b.com' });
   assert.equal(r.status, 503);
   assert.equal((await r.json()).code, 'paiement_indisponible');
 });
@@ -631,16 +631,16 @@ test('sans SasPay configuré : l’achat renvoie vers WhatsApp plutôt que d’�
 test('acheter un lot : on envoie le bon montant et notre référence à SasPay', async () => {
   const { http, appels } = sasFetch([checkoutCree]);
   const { appeler } = appli({}, visionOk, { http, saspay: true });
-  const r = await appeler('POST', '/achats', { scans: 100, email: 'Awa@Exemple.com ', nom: 'Awa Sossou' });
+  const r = await appeler('POST', '/achats', { scans: 20, email: 'Awa@Exemple.com ', nom: 'Awa Sossou' });
   assert.equal(r.status, 201);
   const corps = await r.json();
   assert.equal(corps.urlPaiement, 'https://pay.saspay.exemple/c/abc');
-  assert.equal(corps.scans, 100);
-  assert.equal(corps.montant, 1500);
+  assert.equal(corps.scans, 20);
+  assert.equal(corps.montant, 650);
 
   const envoye = appels[0].corps as Record<string, unknown>;
   assert.equal(appels[0].url, 'https://sandbox-api.saspay.exemple/api/v1/checkout-sessions/');
-  assert.equal(envoye.amount, '1500.00', 'le prix du lot, en chaîne décimale');
+  assert.equal(envoye.amount, '650.00', 'le prix du lot, en chaîne décimale');
   assert.equal(envoye.customer_email, 'awa@exemple.com', 'l’adresse est normalisée');
   assert.equal(envoye.fee_charge_mode, 'DEDUCTED');
   assert.equal((envoye.metadata as Record<string, string>).reference, corps.achatId);
@@ -650,28 +650,28 @@ test('un lot qui n’est pas en vente est refusé', async () => {
   const { http } = sasFetch([checkoutCree]);
   const { appeler } = appli({}, visionOk, { http, saspay: true });
   assert.equal((await appeler('POST', '/achats', { scans: 7, email: 'a@b.com' })).status, 400);
-  assert.equal((await appeler('POST', '/achats', { scans: 300, email: 'a@b.com' })).status, 201);
+  assert.equal((await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).status, 201);
 });
 
 test('sans adresse valable, pas de paiement : SasPay l’exige', async () => {
   const { http, appels } = sasFetch([checkoutCree]);
   const { appeler } = appli({}, visionOk, { http, saspay: true });
   for (const email of ['', 'pas-une-adresse', 'a@b']) {
-    const r = await appeler('POST', '/achats', { scans: 30, email });
+    const r = await appeler('POST', '/achats', { scans: 20, email });
     assert.equal(r.status, 400, String(email));
     assert.equal((await r.json()).code, 'email_requis');
   }
   assert.equal(appels.length, 0, 'aucun appel à SasPay ne doit partir');
   // Sans adresse dans la demande, c'est celle du compte qui sert : depuis la fin de l'inscription
   // anonyme, elle existe toujours, et l'app n'a plus besoin de la redemander.
-  assert.equal((await appeler('POST', '/achats', { scans: 30 })).status, 201);
+  assert.equal((await appeler('POST', '/achats', { scans: 20 })).status, 201);
   assert.equal(appels.length, 1);
 });
 
 test('l’adresse du compte sert par défaut, sans la redemander', async () => {
   const { http, appels } = sasFetch([checkoutCree]);
   const { appeler } = appli({}, visionOk, { http, saspay: true });
-  const r = await appeler('POST', '/achats', { scans: 30 }, 'jeton-email');
+  const r = await appeler('POST', '/achats', { scans: 20 }, 'jeton-email');
   assert.equal(r.status, 201);
   assert.equal((appels[0].corps as Record<string, unknown>).customer_email, 'a@b.com');
 });
@@ -679,7 +679,7 @@ test('l’adresse du compte sert par défaut, sans la redemander', async () => {
 test('si SasPay refuse la création, l’achat est marqué échoué et rien n’est crédité', async () => {
   const { http } = sasFetch([{ statut: 422, corps: { success: false, error: { message: 'Compte suspendu.', code: 'merchant_suspended' }, code: 422 } }]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const r = await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' });
+  const r = await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' });
   assert.equal(r.status, 502);
   assert.equal(appels.achatsRefuses.length, 1);
   assert.equal(appels.credits, 0);
@@ -688,26 +688,26 @@ test('si SasPay refuse la création, l’achat est marqué échoué et rien n’
 test('le statut d’un achat payé crédite les scans, une seule fois', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
 
   const r = await appeler('GET', `/achats/${achatId}`);
   assert.equal(r.status, 200);
   const corps = await r.json();
   assert.equal(corps.statut, 'paye');
-  assert.equal(corps.compte.solde, 30, 'les scans doivent être arrivés');
-  assert.equal(appels.credits, 30);
+  assert.equal(corps.compte.solde, 20, 'les scans doivent être arrivés');
+  assert.equal(appels.credits, 20);
   // Le montant net est gardé, pas le montant affiché : les frais sortent de notre marge.
   assert.equal(appels.achatsValides[0][2], 585);
 
   // On redemande : rien ne doit s'ajouter.
   assert.equal((await (await appeler('GET', `/achats/${achatId}`)).json()).statut, 'paye');
-  assert.equal(appels.credits, 30, 'un achat ne se crédite pas deux fois');
+  assert.equal(appels.credits, 20, 'un achat ne se crédite pas deux fois');
 });
 
 test('un paiement en attente ne crédite rien', async () => {
   const { http } = sasFetch([checkoutCree, sessionEnAttente]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
   assert.equal((await (await appeler('GET', `/achats/${achatId}`)).json()).statut, 'en_attente');
   assert.equal(appels.credits, 0);
 });
@@ -715,7 +715,7 @@ test('un paiement en attente ne crédite rien', async () => {
 test('un paiement échoué est clos, sans crédit', async () => {
   const { http } = sasFetch([checkoutCree, sessionEchouee]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
   assert.equal((await (await appeler('GET', `/achats/${achatId}`)).json()).statut, 'echoue');
   assert.equal(appels.credits, 0);
 });
@@ -723,26 +723,26 @@ test('un paiement échoué est clos, sans crédit', async () => {
 test('l’achat d’un autre compte est introuvable', async () => {
   const { http } = sasFetch([checkoutCree]);
   const { appeler } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
   assert.equal((await appeler('GET', `/achats/${achatId}`, undefined, 'jeton-autre')).status, 404);
 });
 
 test('webhook signé : les scans arrivent sans que le client revienne dans l’app', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 300, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
 
   const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
   const t = String(Math.floor(Date.now() / 1000));
   const r = await appeler('POST', '/saspay/webhook', corps, null, { 'x-webhook-signature': await signer(corps, t), 'x-webhook-timestamp': t });
   assert.equal(r.status, 200);
-  assert.equal(appels.credits, 300);
+  assert.equal(appels.credits, 20);
 });
 
 test('webhook mal signé : rien de crédité (on répond oui, mais on n’agit pas)', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 300, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
 
   const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
   const t = String(Math.floor(Date.now() / 1000));
@@ -755,7 +755,7 @@ test('webhook mal signé : rien de crédité (on répond oui, mais on n’agit p
 test('sans en-tête de signature : c’est le test d’adresse de SasPay, on répond oui sans rien créditer', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
   const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
   // SasPay refuse de créer un webhook dont l'adresse ne répond pas 2xx à sa vérification.
   assert.equal((await appeler('POST', '/saspay/webhook', corps, null)).status, 200);
@@ -765,7 +765,7 @@ test('sans en-tête de signature : c’est le test d’adresse de SasPay, on ré
 test('toute requête de contrôle reçoit 2xx : sans ça, SasPay refuse de créer le webhook', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 30, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
   const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
   const t = String(Math.floor(Date.now() / 1000));
   for (const entetes of [{}, { 'x-webhook-signature': 'deadbeef', 'x-webhook-timestamp': t }, { 'x-webhook-signature': 'pas-hexa' }]) {
@@ -778,14 +778,14 @@ test('toute requête de contrôle reçoit 2xx : sans ça, SasPay refuse de crée
 test('webhook livré deux fois : les scans n’arrivent qu’une fois', async () => {
   const { http } = sasFetch([checkoutCree, sessionPayee, paiementVerifie, sessionPayee, paiementVerifie]);
   const { appeler, appels } = appli({}, visionOk, { http, saspay: true });
-  const { achatId } = await (await appeler('POST', '/achats', { scans: 100, email: 'a@b.com' })).json();
+  const { achatId } = await (await appeler('POST', '/achats', { scans: 20, email: 'a@b.com' })).json();
   const corps = JSON.stringify({ event: 'transaction.success', data: { id: 'tx-1', metadata: { reference: achatId } } });
   const t = String(Math.floor(Date.now() / 1000));
   const signature = await signer(corps, t);
   const entetes = { 'x-webhook-signature': signature, 'x-webhook-timestamp': t };
   await appeler('POST', '/saspay/webhook', corps, null, entetes);
   await appeler('POST', '/saspay/webhook', corps, null, entetes);
-  assert.equal(appels.credits, 100);
+  assert.equal(appels.credits, 20);
 });
 
 test('webhook pour un achat inconnu : on répond 200, sans rien faire', async () => {

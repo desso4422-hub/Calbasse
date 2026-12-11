@@ -78,7 +78,7 @@ test('parcours complet d’un client : gratuit, quota, code, forfait, correction
   const sante = await appel('GET', '/sante');
   assert.equal(sante.corps.scansGratuits, 1);
   assert.equal(sante.corps.scansOfferts, 20);
-  assert.deepEqual(sante.corps.lots, [{ scans: 30, prix: 600 }, { scans: 100, prix: 1500 }, { scans: 300, prix: 3500 }]);
+  assert.deepEqual(sante.corps.lots, [{ scans: 20, prix: 650 }]);
   assert.equal(sante.corps.paiement, false);
 
   // Connexion anonyme (faux Supabase), puis on utilise la fonction comme le ferait l'app

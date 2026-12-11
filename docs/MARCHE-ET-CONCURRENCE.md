@@ -11,8 +11,8 @@
 | **Marché total (TAM)** | ~18 millions de personnes | Adultes des villes d'Afrique de l'Ouest francophone qui ont un smartphone |
 | **Marché accessible (SAM)** | ~3,6 millions | Ceux qui ont une vraie raison de surveiller ce qu'ils mangent |
 | **Objectif réaliste à 3 ans (SOM)** | 40 000 à 110 000 utilisateurs actifs | 1 à 3 % du SAM |
-| **Chiffre d'affaires à 3 ans** | 6 à 125 millions FCFA / an | Selon le scénario (voir §4) |
-| **Marge par scan** | ~84 % | 1 500 FCFA le lot de 100 scans, 240 FCFA de coût IA |
+| **Chiffre d'affaires à 3 ans** | 5 à 113 millions FCFA / an | Selon le scénario (voir §4) |
+| **Marge par scan** | ~93 % | 650 FCFA le lot de 20 scans, 48 FCFA de coût IA |
 | **Concurrent direct n°1** | **Nyam (Sénégal)** | Déjà sur les deux stores, gratuit, classé top santé au Sénégal, Bénin, Burkina |
 
 **Le vrai enjeu n'est pas la taille du marché — elle est suffisante.** C'est que 4 à 5 applications visent déjà exactement la même chose que Calbasse, dont une sénégalaise qui a de l'avance. Notre avantage défendable est le paiement en mobile money et le prix en FCFA ; aucun concurrent ne l'a.
@@ -90,16 +90,14 @@ Une application de niche sans budget marketing prend **1 à 3 %** de son marché
 
 | Ce que le client achète | Prix | Coût IA | Marge brute |
 | --- | --- | --- | --- |
-| Lot de 30 scans | 600 FCFA | 72 FCFA | **88 %** |
-| Lot de 100 scans | 1 500 FCFA | 240 FCFA | **84 %** |
-| Lot de 300 scans | 3 500 FCFA | 720 FCFA | **79 %** |
+| Lot de 20 scans | 650 FCFA | 48 FCFA | **93 %** |
 | Forfait 30 jours (10 scans/jour max) | 1 500 FCFA | 720 FCFA au pire | **52 % au pire** |
 | Forfait annuel | 12 000 FCFA | 8 760 FCFA au pire | **27 % au pire** |
 
 À retirer encore : la commission de paiement SasPay (quelques %) et l'hébergement Supabase (quelques milliers de FCFA par mois, fixe).
 
 **Conclusions**
-1. **Les lots sont très rentables.** C'est le bon produit à pousser.
+1. **Le lot est très rentable.** 650 FCFA encaissés pour 48 FCFA de coût IA : c'est le bon produit à pousser.
 2. **Le forfait annuel est le point faible** : un client qui scanne 10 repas par jour pendant un an coûte presque ce qu'il paie. En pratique personne ne fait ça, mais le plafond de 10 scans/jour est ce qui t'empêche de perdre de l'argent — ne le retire jamais.
 3. **Les 10 scans offerts coûtent 24 FCFA par inscription.** Pour 100 000 inscriptions : 2,4 M FCFA de coût d'acquisition total. C'est ton budget marketing réel, et il est faible.
 
@@ -107,13 +105,13 @@ Une application de niche sans budget marketing prend **1 à 3 %** de son marché
 
 ## 4. Chiffre d'affaires : trois scénarios à 3 ans
 
-Hypothèse de revenu par client payant : **3 000 à 5 000 FCFA par an** (soit deux lots de 100 scans, ou trois mois de forfait).
+Hypothèse de revenu par client payant : **2 600 à 4 500 FCFA par an** (soit quatre à sept lots de 20 scans, ou trois mois de forfait).
 
 | Scénario | Utilisateurs actifs | % qui paient | Clients payants | CA annuel |
 | --- | --- | --- | --- | --- |
-| **Prudent** | 40 000 | 5 % | 2 000 | **6 M FCFA** (~9 000 €) |
-| **Médian** | 100 000 | 7 % | 7 000 | **28 M FCFA** (~43 000 €) |
-| **Haut** | 250 000 | 10 % | 25 000 | **125 M FCFA** (~190 000 €) |
+| **Prudent** | 40 000 | 5 % | 2 000 | **5 M FCFA** (~8 000 €) |
+| **Médian** | 100 000 | 7 % | 7 000 | **25 M FCFA** (~38 000 €) |
+| **Haut** | 250 000 | 10 % | 25 000 | **113 M FCFA** (~172 000 €) |
 
 **Le taux de conversion (5 à 10 %) est le chiffre à surveiller en premier.** C'est le seul des trois que tu peux mesurer dès les 100 premiers utilisateurs, et c'est celui qui fait tout basculer. 3 % au lieu de 7 % divise le CA par deux.
 
@@ -152,7 +150,7 @@ Les autres sont soit **iOS seulement** — donc hors marché, l'iPhone est margi
 **Ce que Calbasse a et que personne n'a**
 
 1. **Le paiement en mobile money (SasPay).** Tous les autres passent par l'App Store, le Play Store ou la carte bancaire. La majorité de nos clients n'a pas de carte. **C'est notre avantage le plus solide, et le plus difficile à copier pour un concurrent étranger.**
-2. **Le prix en FCFA, au scan.** 600 FCFA pour 30 scans, sans abonnement obligatoire. Les concurrents mondiaux demandent 6 000 FCFA par mois.
+2. **Le prix en FCFA, au scan.** 650 FCFA pour 20 scans, sans abonnement obligatoire. Les concurrents mondiaux demandent 6 000 FCFA par mois.
 3. **Android + site web (PWA).** Les concurrents directs les plus avancés sont iOS seulement.
 4. **Tout en français**, et les plats sont nommés comme chez nous.
 

@@ -172,7 +172,7 @@ const api = creerGestionnaire({
   config: {
     modele: 'faux', gratuit: GRATUITS, premium: PREMIUM, budget: 300, parMinute: 6, cinetpay: null,
     bienvenue: 20,
-    lots: [{ scans: 30, prix: 600 }, { scans: 100, prix: 1500 }, { scans: 300, prix: 3500 }],
+    lots: [{ scans: 20, prix: 650 }],
     tarifs: { mensuel: { montant: 1500, jours: 30 }, annuel: { montant: 12000, jours: 365 } },
   },
 });

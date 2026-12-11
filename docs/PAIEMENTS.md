@@ -39,13 +39,13 @@ ne recevrait rien. On ne ferme qu'à l'expiration ou à l'annulation de la sessi
 ## Les réglages, des deux côtés
 
 Dans SasPay, **Paramètres → Frais → Encaissements → Mode de frais par défaut** doit être sur
-**« Déduits »**. Sinon les frais s'ajoutent au prix affiché : un lot à 1 500 F est débité 1 622 F, et
+**« Déduits »**. Sinon les frais s'ajoutent au prix affiché : un lot à 650 F est débité ~702 F, et
 le client le découvre au dernier écran. Le code envoie bien `DEDUCTED` à chaque paiement, mais
 SasPay l'ignore en silence tant que « Override client par transaction » est éteint — aucune erreur,
 aucun avertissement. Le réglage du compte est donc le seul qui compte.
 
-Les frais observés en novembre 2026 : **environ 8 %** (27 F de passerelle + 95 F de plateforme sur
-1 500 F). En mode « Déduits », un lot à 600 F rapporte ~551 F, un lot à 1 500 F ~1 378 F.
+Les frais observés en novembre 2026 : **27 F de passerelle + environ 6,3 % de plateforme** (95 F sur
+1 500 F). En mode « Déduits », le lot à 650 F rapporte donc ~582 F.
 
 Dans Supabase, **Edge Functions → Secrets** :
 
@@ -121,7 +121,7 @@ savoir ce qu'une journée a rapporté — jamais `montant`, qui n'est que le pri
 2. Créer une clé `sk_live_…`, scope **PAYIN**.
 3. Créer le webhook live vers la même adresse, mêmes abonnements, copier le secret.
 4. Remplacer les trois secrets dans Supabase, `SASPAY_URL_API` sur l'adresse de production.
-5. **Faire un premier vrai paiement de 600 F avec son propre numéro**, et vérifier que les scans
+5. **Faire un premier vrai paiement de 650 F avec son propre numéro**, et vérifier que les scans
    arrivent et que le montant débité est rond.
 
 Tant que l'étape 5 n'est pas passée, ne pas annoncer le paiement aux utilisateurs.

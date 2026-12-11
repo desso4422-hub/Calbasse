@@ -19,11 +19,7 @@ export const tarifs = {
 } as const;
 
 /** Les lots de scans vendus, si le serveur ne répond pas. Le serveur fait foi. */
-export const lotsParDefaut: Lot[] = [
-  { scans: 30, prix: 600 },
-  { scans: 100, prix: 1500 },
-  { scans: 300, prix: 3500 },
-];
+export const lotsParDefaut: Lot[] = [{ scans: 20, prix: 650 }];
 
 export type Lot = { scans: number; prix: number };
 

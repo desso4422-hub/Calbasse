@@ -116,7 +116,7 @@ select offrir_scans('son@email.com', 50);
 ```
 
 Les prix et les lots se règlent avec le secret `LOTS_SCANS` :
-`[{"scans":30,"prix":600},{"scans":100,"prix":1500},{"scans":300,"prix":3500}]`.
+`[{"scans":20,"prix":650}]`.
 Le lot offert à l'inscription se règle avec `SCANS_BIENVENUE` (20 par défaut).
 
 ## Se donner un compte sans limite (pour tester)

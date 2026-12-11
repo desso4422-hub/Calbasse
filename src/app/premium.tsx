@@ -111,7 +111,7 @@ function CarteLot({ lot, choisi, onPress, populaire }: { lot: Lot; choisi: boole
 export default function Premium() {
   const { etat, dispatch } = useStore();
   const [offre, setOffre] = useState<Offre | null>(null);
-  const [choisi, setChoisi] = useState(1);
+  const [choisi, setChoisi] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [meta, setMeta] = useState<MetaCompte | null>(null);
   const [email, setEmail] = useState('');
@@ -312,7 +312,7 @@ export default function Premium() {
         </View>
         <T taille={13} interligne={1.45}>
           {achatEnLigne
-            ? 'Tu choisis ton lot, tu paies en Mobile Money ou par carte, et tes scans arrivent tout de suite. Un scan raté ou une photo sans nourriture ne te coûte rien.'
+            ? 'Tu paies en Mobile Money ou par carte, et tes scans arrivent tout de suite. Un scan raté ou une photo sans nourriture ne te coûte rien.'
             : 'Tu paies en Mobile Money par WhatsApp, on t’envoie un code, tu le saisis ici et tes scans arrivent tout de suite. Un scan raté ou une photo sans nourriture ne te coûte rien.'}
         </T>
       </Carte>

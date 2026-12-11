@@ -29,7 +29,7 @@ const PREUVES: { icone: NomIcone; titre: string; texte: string }[] = [
   {
     icone: 'eclair',
     titre: `${SCANS_BIENVENUE} scans offerts à l’ouverture du compte`,
-    texte: 'Ton e-mail, un code, et tu scannes. Ensuite, des lots de scans en Mobile Money : sans abonnement, sans date limite.',
+    texte: 'Ton e-mail, un code, et tu scannes. Ensuite, des scans en Mobile Money : sans abonnement, sans date limite.',
   },
 ];
 
