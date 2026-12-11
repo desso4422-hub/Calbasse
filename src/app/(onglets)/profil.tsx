@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 import { Logo } from '../../components/Graphiques';
 import { Icone, type NomIcone } from '../../components/Icone';
 import { T } from '../../components/T';
 import { Ecran, Etiquette, TitreSection } from '../../components/ui';
+import { lienWhatsApp } from '../../lib/contact.ts';
+import { CONTACT, CONTACT_EMAIL, SANS_CONTACT } from '../../lib/mentions.ts';
 import { formater } from '../../lib/nutrition.ts';
 import { fonctions } from '../../config';
 import { serveurConfigure, supprimerCompteServeur } from '../../services/api';
@@ -16,6 +18,21 @@ import { scansRestants, soldeScans, useStore } from '../../state/store';
 import { couleurs } from '../../theme';
 
 const nomsObjectifs = { masse: 'Prendre du muscle', perte: 'Perdre du poids', forme: 'Garder la forme' };
+
+/**
+ * Le bouton « Nous écrire » : WhatsApp si le contact est un numéro, sinon l'e-mail. Les deux
+ * viennent de la construction de l'app (EXPO_PUBLIC_CONTACT) : une version de test sans contact
+ * public n'affiche rien du tout, plutôt qu'un bouton qui ne mène nulle part.
+ */
+const MESSAGE_AIDE = 'Bonjour, j’utilise Calbasse et j’ai une question :';
+
+function aideContact(): { lien: string; whatsapp: boolean; secours: string } | null {
+  if (SANS_CONTACT) return null;
+  const wa = lienWhatsApp(CONTACT, MESSAGE_AIDE);
+  if (wa) return { lien: wa, whatsapp: true, secours: `Écris-nous au ${CONTACT} sur WhatsApp.` };
+  if (CONTACT_EMAIL) return { lien: `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Calbasse')}`, whatsapp: false, secours: `Écris-nous à ${CONTACT_EMAIL}.` };
+  return null;
+}
 
 function confirmer(titre: string, message: string, bouton: string, action: () => void) {
   if (Platform.OS === 'web') {
@@ -43,6 +60,7 @@ export default function Profil() {
   const p = etat.profil;
   if (!p) return null;
   const aCorriger = etat.clients.filter((c) => c.repas?.statut === 'aCorriger').length;
+  const aide = aideContact();
 
   return (
     <Ecran espaceBas={28}>
@@ -123,6 +141,14 @@ export default function Profil() {
             titre="Mode coach"
             texte={aCorriger > 0 ? `${aCorriger} repas de tes clients à corriger` : 'Suis et corrige les repas de tes clients'}
             onPress={() => router.push('/coach')}
+          />
+        ) : null}
+        {aide ? (
+          <Ligne
+            icone="envoyer"
+            titre={aide.whatsapp ? 'Nous écrire sur WhatsApp' : 'Nous écrire'}
+            texte="Une question, un plat qui manque, un chiffre qui te semble faux : dis-le-nous."
+            onPress={() => Linking.openURL(aide.lien).catch(() => informer('Impossible d’ouvrir', aide.secours))}
           />
         ) : null}
         <Ligne icone="info" titre="Confidentialité et conditions" texte="Ce que Calbasse fait de tes données" onPress={() => router.push('/confidentialite')} />
