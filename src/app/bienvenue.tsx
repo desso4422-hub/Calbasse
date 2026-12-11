@@ -1,9 +1,12 @@
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { Logo } from '../components/Graphiques';
 import { Icone, type NomIcone } from '../components/Icone';
 import { T } from '../components/T';
 import { Bouton, Ecran } from '../components/ui';
+import { formater } from '../lib/nutrition.ts';
+import { chargerOffre, lotsParDefaut } from '../services/paiement';
 import { SCANS_BIENVENUE } from '../state/store';
 import { couleurs } from '../theme';
 
@@ -15,7 +18,7 @@ import { couleurs } from '../theme';
  * téléphone, celui qui a installé l'application sait déjà ce qu'il a installé (voir index.tsx).
  */
 
-const PREUVES: { icone: NomIcone; titre: string; texte: string }[] = [
+const preuves = (offerts: number, scans: number, prix: number): { icone: NomIcone; titre: string; texte: string }[] => [
   {
     icone: 'appareil',
     titre: 'Une photo suffit',
@@ -28,12 +31,29 @@ const PREUVES: { icone: NomIcone; titre: string; texte: string }[] = [
   },
   {
     icone: 'eclair',
-    titre: `${SCANS_BIENVENUE} scans offerts à l’ouverture du compte`,
-    texte: 'Ton e-mail, un code, et tu scannes. Ensuite, des scans en Mobile Money : sans abonnement, sans date limite.',
+    titre: `${offerts} scans offerts pour essayer`,
+    texte: 'Ton e-mail, un code, et tu scannes. Pas de carte bancaire, pas d’abonnement.',
+  },
+  {
+    icone: 'telephone',
+    titre: `Ensuite ${scans} scans pour ${formater(prix)} F`,
+    texte: `Tu paies en Mobile Money ou par carte, une seule fois. ${Math.round(prix / scans)} F le scan, sans date limite : tes scans ne périment jamais.`,
   },
 ];
 
 export default function Bienvenue() {
+  // Les chiffres annoncés ici sont ceux du serveur : une promesse affichée que le compte ne
+  // recevrait pas serait une publicité mensongère. Les valeurs par défaut servent de secours.
+  const [offerts, setOfferts] = useState(SCANS_BIENVENUE);
+  const [lot, setLot] = useState(lotsParDefaut[0]);
+  useEffect(() => {
+    chargerOffre().then((o) => {
+      if (!o) return;
+      setOfferts(o.scansOfferts);
+      if (o.lots[0]) setLot(o.lots[0]);
+    });
+  }, []);
+
   return (
     <Ecran
       padding={24}
@@ -41,7 +61,7 @@ export default function Bienvenue() {
         <>
           <Bouton titre="Scanner mon premier plat" icone="appareil" onPress={() => router.replace('/compte?obligatoire=1')} hauteur={56} />
           <T taille={12} couleur={couleurs.encre2} centre interligne={1.4}>
-            {SCANS_BIENVENUE} scans offerts à l’ouverture du compte. Rien à payer pour essayer.
+            {offerts} scans offerts. Rien à payer pour essayer, pas de carte bancaire.
           </T>
         </>
       }
@@ -78,7 +98,7 @@ export default function Bienvenue() {
       </View>
 
       <View style={{ gap: 12 }}>
-        {PREUVES.map((p) => (
+        {preuves(offerts, lot.scans, lot.prix).map((p) => (
           <View key={p.titre} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
             <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: couleurs.terreDouce, alignItems: 'center', justifyContent: 'center' }}>
               <Icone nom={p.icone} taille={19} couleur={couleurs.terreFoncee} />
